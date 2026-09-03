@@ -237,6 +237,18 @@ class Conv:
                            "difícil*")
                 i += 1
                 continue
+            if st == r"\fitxabuida":
+                flush()
+                out += ["**Fitxa en blanc**",
+                        "Nom: …",
+                        "Força … · Seny … · Enginy … · Punts de vida 10 · "
+                        "Capacitat 8 · Nivell 0",
+                        "**Tret característic:** …",
+                        "**Equipament:** 1. … · 2. … · 3. …",
+                        "*2d6 + característica + 1 per cada objecte, tret o aliat que "
+                        "hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil*"]
+                i += 1
+                continue
 
             # planol
             mp = re.match(r"\\planol\{([^}]+)\}", st)
