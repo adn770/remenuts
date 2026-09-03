@@ -219,8 +219,8 @@ class Conv:
                 i += 1
                 continue
 
-            # graella / equipament are transparent wrappers
-            mw = re.match(r"\\begin\{(graella|equipament)\}", st)
+            # graella / equipament / colofo are transparent wrappers
+            mw = re.match(r"\\begin\{(graella|equipament|colofo)\}", st)
             if mw:
                 flush()
                 j = self._find_end(lines, i, mw.group(1))

@@ -77,6 +77,10 @@
 % keeping a section together in the two-column layout.
 \newcommand{\reglacolbreak}{\ifrmntminuscul\columnbreak\fi}
 
+% Colophon: the closing credit lines, centred (flattens to plain paragraphs in
+% the derived Markdown).
+\newenvironment{colofo}{\par\bigskip\centering}{\par}
+
 % --- Exemple — a blue tinted box (title INSIDE) in the zine; a plain titled
 % section in the rulebook. The "Exemple" heading is owned by this environment.
 \newenvironment{exemple}
