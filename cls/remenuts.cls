@@ -121,15 +121,18 @@
 
 % --- Document title block ---------------------------------------------------
 % \rmnttitle{Main title}{subtitle line}
+% The title is underlined like the h2 headings: a full-width rule 3pt below its
+% baseline. Deep blue (\rmntBlauTitol) — the title has no descenders, so nothing
+% crosses it. \smash keeps the rule out of the line box so it doesn't push the
+% subtitle down. The subtitle sits below, with no separate rule.
 \newcommand{\rmnttitle}[2]{%
   {\rmntdisplayfont\fontsize{\rmntTitleSize}{\rmntTitleLeading}\selectfont
-   \color{rmntBlauTitol}#1\par}%
-  \vspace{2mm}%
+   \color{rmntBlauTitol}%
+   \smash{\rlap{\raisebox{-3pt}{\rule{\linewidth}{\rmntTitleRule}}}}#1\par}%
+  \vspace{2.5mm}%
   {\fontsize{\rmntSubtitleSize}{\rmntSubtitleSize}\selectfont
    \color{rmntSubtitol}#2\par}%
-  \vspace{2.5mm}%
-  {\color{rmntBlauTitol}\rule{\linewidth}{\rmntTitleRule}}\par
-  \vspace{6mm}%
+  \vspace{7mm}%
 }
 
 % --- Profile switch: novice aids -------------------------------------------
