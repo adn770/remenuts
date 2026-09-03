@@ -87,6 +87,12 @@
 \AtBeginDocument{\normalsize\color{rmntInk}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2.4mm plus 0.4mm minus 0.4mm}
+% Forbid orphan/widow lines (a lone first/last line stranded at a page break);
+% raggedbottom lets the reclaimed line leave harmless whitespace at the foot.
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 
 % --- Section formatting (titlesec): Mystery Quest blue, left-aligned ---------
 \RequirePackage{titlesec}
