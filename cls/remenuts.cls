@@ -90,11 +90,13 @@
 
 % --- Section formatting (titlesec): Mystery Quest blue, left-aligned ---------
 \RequirePackage{titlesec}
-% h2 = \section : blue display, thin grey rule above, bound to following text.
+% h2 = \section : blue display, underlined by a lighter-blue full-width rule
+% sitting 3pt below the title baseline (descenders cross it; the darker letters
+% read over the lighter rule). Drawn zero-width before the title so it underlays.
 \titleformat{\section}
   {\rmntdisplayfont\color{rmntBlau}\fontsize{15}{17}\selectfont}
   {}{0pt}
-  {\textcolor{rmntFiletH2}{\titlerule[\rmntHiiRule]}\vspace{2mm}\\}
+  {\rlap{\raisebox{-3pt}{\textcolor{rmntBlauFilet}{\rule{\linewidth}{0.8pt}}}}}
 \titlespacing*{\section}{0pt}{7mm}{2.4mm}
 % h3 = \subsection : blue display, smaller.
 % Asymmetric spacing: keep the space above, tighten the space below (~2/3) so the
