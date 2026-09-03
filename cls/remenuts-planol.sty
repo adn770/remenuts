@@ -16,10 +16,13 @@
 % Look for the converted PDFs first, then any raster fallback.
 \graphicspath{{build/planols/}{assets/planols/}}
 
+\RequirePackage{needspace}
+\newsavebox{\rmntplanolbox}
 \newcommand{\planol}[1]{%
   \par\vspace{4mm}%
-  \begin{center}%
-    \adjustbox{max width=\linewidth}{\includegraphics{#1}}%
-  \end{center}%
+  \sbox{\rmntplanolbox}{\adjustbox{max width=\linewidth}{\includegraphics{#1}}}%
+  % keep the whole diagram on one page (reserve its height + a line)
+  \needspace{\dimexpr\ht\rmntplanolbox+\dp\rmntplanolbox+\baselineskip\relax}%
+  \begin{center}\usebox{\rmntplanolbox}\end{center}%
   \vspace{2mm}\par
 }

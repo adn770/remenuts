@@ -127,6 +127,8 @@ class Conv:
     def convert_fragment(self, text, reglaseccio="##"):
         """Convert one fragment's body text to a list of Markdown blocks."""
         text = text.replace(r"\rmntany", self.year)
+        # drop layout-only directives that carry a braced argument
+        text = re.sub(r"\\needspace\*?\{[^}]*\}\s*", "", text)
         lines = text.split("\n")
         out, i = [], 0
         buf = []  # accumulating paragraph lines

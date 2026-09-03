@@ -118,8 +118,8 @@
 % else it (and the short section it opens) moves whole to the next page. Tune the
 % reserves here.
 \RequirePackage{etoolbox}
-\pretocmd{\section}{\needspace{6\baselineskip}}{}{}
-\pretocmd{\subsection}{\needspace{5\baselineskip}}{}{}
+\pretocmd{\section}{\needspace{7\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{6\baselineskip}}{}{}
 \pretocmd{\subsubsection}{\needspace{4\baselineskip}}{}{}
 
 % --- Big-section variant: start on a fresh page ----------------------------
@@ -167,6 +167,13 @@
 \RequirePackage{remenuts-callouts}
 \RequirePackage{remenuts-planol}
 \RequirePackage{remenuts-reglament}
+
+% Reserve space before a callout box so a short one doesn't strand its label at a
+% page foot or split across the boundary; a box taller than the reserve still
+% breaks. (etoolbox \BeforeBeginEnvironment — the boxes exist by now.)
+\BeforeBeginEnvironment{veualta}{\needspace{5\baselineskip}}
+\BeforeBeginEnvironment{apuntador}{\needspace{5\baselineskip}}
+\BeforeBeginEnvironment{cita}{\needspace{4\baselineskip}}
 
 % --- Running footer: "<book>  ·  <version>"  left, page number right --------
 \RequirePackage{fancyhdr}
