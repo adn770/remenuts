@@ -1,0 +1,37 @@
+% far-compacte.tex — "El Far de la Cuina", compact edition for players who
+% already know the game. Same content/far/ fragments as far-complet.tex, but the
+% novice-GM aids (Com funciona, La regla d'or, Les regles en 60 s, Nou consells,
+% Per a una segona lectura), the character-creation appendix (Annex A) and the
+% added ruleset (Annex D) are omitted. Only the adventure + pregenerated sheets
+% (Annex B) + the summary (Consulta ràpida, Annex C · La nit condensada) remain.
+% The [compacte] option also drops any inline \anovell / ajudanovell aids.
+% Build: `make far-compacte`.
+\documentclass[compacte]{remenuts}
+
+\begin{document}
+\rmntpeu{El Far de la Cuina  ·  compacte}
+
+\rmnttitle{El Far de la Cuina}%
+  {Aventura per a \emph{Remenuts} · v13 · edició compacta · 1 jugadora + 1 narrador}
+
+% --- L'aventura ------------------------------------------------------------
+\input{far/04-el-problema}
+\input{far/05-la-cuina}
+\input{far/06-laltra-veu-salvia}
+\input{far/07-el-teu-personatge-cinto}
+\input{far/08-escena-0-casa}
+\input{far/09-escena-1-la-pujada}
+\input{far/10-escena-2-laiguera}
+\input{far/11-escena-3-ombra-de-vellut}
+\input{far/12-escena-4-el-calaix}
+\input{far/13-escena-5-lencesa}
+\input{far/14-consulta-rapida}
+
+% --- Els pregenerats i el resum --------------------------------------------
+\input{far/18-annex-b-fitxes}
+\input{far/19-annex-c-nit-condensada}
+
+\bigskip
+\emph{Aventura per a \textbf{Remenuts}, de Josep "Jep" Torra (2022), CC BY-NC-SA 4.0.}
+
+\end{document}

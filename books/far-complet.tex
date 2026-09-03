@@ -1,0 +1,44 @@
+% far-complet.tex — "El Far de la Cuina", full edition (all content).
+% Shares content/far/ fragments with the compact edition (far-compacte.tex),
+% which omits the novice-GM aids, Annex A and Annex D. Build: `make far-complet`.
+\documentclass{remenuts}
+
+\begin{document}
+\rmntpeu{El Far de la Cuina  ·  complet}
+
+\rmnttitle{El Far de la Cuina}%
+  {Aventura d'iniciació per a \emph{Remenuts} · v13 · 1 jugadora + 1 narrador · 60–90 minuts}
+
+% --- Preparació i regles (ajudes al director; només edició completa) --------
+\input{far/01-com-funciona}
+\input{far/02-la-regla-dor}
+\input{far/03-regles-60-segons}
+
+% --- L'aventura ------------------------------------------------------------
+\input{far/04-el-problema}
+\input{far/05-la-cuina}
+\input{far/06-laltra-veu-salvia}
+\input{far/07-el-teu-personatge-cinto}
+\input{far/08-escena-0-casa}
+\input{far/09-escena-1-la-pujada}
+\input{far/10-escena-2-laiguera}
+\input{far/11-escena-3-ombra-de-vellut}
+\input{far/12-escena-4-el-calaix}
+\input{far/13-escena-5-lencesa}
+\input{far/14-consulta-rapida}
+
+% --- Cloenda i annexos -----------------------------------------------------
+\input{far/15-nou-consells}
+\input{far/16-per-a-una-segona-lectura}
+\input{far/17-annex-a-fer-personatge}
+\input{far/18-annex-b-fitxes}
+\input{far/19-annex-c-nit-condensada}
+
+% Annex D · El reglament — the shared ruleset, nested one level deeper here.
+\secciogran{Annex D · El reglament: Remenuts, un joc de rol minúscul}
+{\let\reglaseccio\subsection \input{shared/reglament/reglament}}
+
+\bigskip
+\emph{Aventura per a \textbf{Remenuts}, de Josep "Jep" Torra (2022), CC BY-NC-SA 4.0.}
+
+\end{document}
