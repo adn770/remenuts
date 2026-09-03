@@ -90,9 +90,9 @@
 % Forbid orphan/widow lines (a lone first/last line stranded at a page break);
 % raggedbottom lets the reclaimed line leave harmless whitespace at the foot.
 \raggedbottom
-\clubpenalty=10000
-\widowpenalty=10000
-\displaywidowpenalty=10000
+\clubpenalty=4000
+\widowpenalty=4000
+\displaywidowpenalty=4000
 
 % --- Section formatting (titlesec): Mystery Quest blue, left-aligned ---------
 \RequirePackage{titlesec}
@@ -124,9 +124,9 @@
 % else it (and the short section it opens) moves whole to the next page. Tune the
 % reserves here.
 \RequirePackage{etoolbox}
-\pretocmd{\section}{\needspace{7\baselineskip}}{}{}
-\pretocmd{\subsection}{\needspace{6\baselineskip}}{}{}
-\pretocmd{\subsubsection}{\needspace{4\baselineskip}}{}{}
+\pretocmd{\section}{\needspace{4\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{4\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\needspace{3\baselineskip}}{}{}
 
 % --- Big-section variant: start on a fresh page ----------------------------
 % Semantic marker for the sections the sample opens on a new page (El problema,
@@ -177,9 +177,9 @@
 % Reserve space before a callout box so a short one doesn't strand its label at a
 % page foot or split across the boundary; a box taller than the reserve still
 % breaks. (etoolbox \BeforeBeginEnvironment — the boxes exist by now.)
-\BeforeBeginEnvironment{veualta}{\needspace{5\baselineskip}}
-\BeforeBeginEnvironment{apuntador}{\needspace{5\baselineskip}}
-\BeforeBeginEnvironment{cita}{\needspace{4\baselineskip}}
+\BeforeBeginEnvironment{veualta}{\needspace{4\baselineskip}}
+\BeforeBeginEnvironment{apuntador}{\needspace{4\baselineskip}}
+\BeforeBeginEnvironment{cita}{\needspace{3\baselineskip}}
 
 % --- Running footer: "<book>  ·  <version>"  left, page number right --------
 \RequirePackage{fancyhdr}
