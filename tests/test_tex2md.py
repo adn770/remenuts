@@ -1,0 +1,115 @@
+"""Unit tests for the LaTeX -> Markdown converter (tools/tex2md.py).
+
+Fast and self-contained: no LaTeX, no pandoc. They pin the conversion of every
+construct in the controlled macro vocabulary so a regression in the converter
+fails the build. The planol test relies on the real assets/planols/*.txt.
+"""
+import os
+
+from tools.tex2md import Conv, inline, strip_comment
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+# ------------------------------------------------------------- inline ------
+def test_bold_and_italic():
+    assert inline(r"\textbf{Far} i \emph{cera}") == "**Far** i *cera*"
+
+
+def test_nested_and_escapes():
+    assert inline(r"\textbf{un \emph{tap} d'aigua}") == "**un *tap* d'aigua**"
+    assert inline(r"2 \& 2 \% \#1") == "2 & 2 % #1"
+
+
+def test_unknown_macro_dropped_but_text_kept():
+    assert inline(r"abans \relax després") == "abans després"
+
+
+def test_strip_comment_keeps_escaped_percent():
+    assert strip_comment(r"100\% segur % nota") == r"100\% segur"
+
+
+# ------------------------------------------------------------- blocks ------
+def blocks(text, **kw):
+    return Conv(**kw).convert_fragment(text)
+
+
+def test_section_levels():
+    out = blocks(r"\secciogran{A}" "\n\n" r"\subsection{B}" "\n\n"
+                 r"\subsubsection{C}")
+    assert out == ["## A", "### B", "#### C"]
+
+
+def test_reglaseccio_binding():
+    conv = Conv()
+    assert conv.convert_fragment(r"\reglaseccio{X}", reglaseccio="###") == ["### X"]
+
+
+def test_veualta_reconstructs_numbered_label():
+    out = blocks("\\begin{veualta}[4]\nText.\n\\end{veualta}")
+    assert out[0].splitlines()[0] == "> **💬 En veu alta ④**"
+    assert "> Text." in out[0]
+
+
+def test_apuntador_label_and_cita_has_none():
+    ap = blocks("\\begin{apuntador}\nConsell.\n\\end{apuntador}")[0]
+    assert ap.splitlines()[0] == "> **L'apuntador**"
+    ci = blocks("\\begin{cita}\nDiàleg.\n\\end{cita}")[0]
+    assert ci.splitlines()[0] == "> Diàleg."
+
+
+def test_planol_emits_ascii_asset():
+    md = blocks(r"\planol{cuina-zenital}")[0]
+    assert md.startswith("```") and md.endswith("```")
+    assert "TAULA CENTRAL" in md
+
+
+def test_fitxa_is_verbatim_fence():
+    md = blocks("\\begin{fitxa}\nNom  AÏDA\n\\end{fitxa}")[0]
+    assert md == "```\nNom  AÏDA\n```"
+
+
+def test_nested_list_indents_and_no_env_leak():
+    src = ("\\begin{enumerate}\n"
+           "\\item Un\n"
+           "\\item Dos\n"
+           "  \\begin{itemize}\n"
+           "  \\item \\emph{a}\n"
+           "  \\item b\n"
+           "  \\end{itemize}\n"
+           "\\end{enumerate}")
+    md = blocks(src)[0]
+    assert "1. Un" in md and "2. Dos" in md
+    assert "  - *a*" in md and "  - b" in md
+    assert "itemize" not in md
+
+
+def test_table_to_pipes_handles_pcolumn_preamble():
+    src = ("\\begin{tabular}{@{}p{0.3\\linewidth}p{0.6\\linewidth}@{}}\n"
+           "\\toprule\n Zona & Com és \\\\\n \\midrule\n"
+           " El terra & Fred \\\\\n \\bottomrule\n\\end{tabular}")
+    md = blocks(src)[0]
+    lines = md.splitlines()
+    assert lines[0] == "| Zona | Com és |"
+    assert lines[1] == "|---|---|"
+    assert lines[2] == "| El terra | Fred |"
+    assert "p{" not in md and "linewidth" not in md
+
+
+def test_trets_list_labels():
+    src = ("\\begin{trets}\n"
+           "\\item[11] \\textbf{Artista:} dibuixa.\n"
+           "\\end{trets}")
+    assert blocks(src)[0] == "- **11 ·** **Artista:** dibuixa."
+
+
+# ------------------------------------------------------------- profile -----
+def test_ajudanovell_dropped_only_in_compacte():
+    src = ("Abans.\n\n"
+           "\\begin{ajudanovell}\nAjuda novell.\n\\end{ajudanovell}\n\n"
+           "Després.")
+    full = Conv(compacte=False).convert_fragment(src)
+    comp = Conv(compacte=True).convert_fragment(src)
+    assert any("Ajuda novell." in b for b in full)
+    assert not any("Ajuda novell." in b for b in comp)
+    assert any("Després." in b for b in comp)
