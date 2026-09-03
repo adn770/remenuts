@@ -61,6 +61,7 @@ _SIMPLE = {
     r"\textasciitilde": "~", r"\textasciicircum": "^",
     r"\ldots": "…", r"\dots": "…", r"\,": " ", r"\ ": " ",
     r"\bigskip": "", r"\medskip": "", r"\smallskip": "",
+    r"\textperiodcentered": "·", r"\nopagebreak": "",
 }
 
 
@@ -157,6 +158,18 @@ class Conv:
                 i += 1
                 continue
 
+            # nested \input: follow into the referenced fragment
+            mi = re.match(r"\\input\{([^}]+)\}", st)
+            if mi:
+                flush()
+                frag = os.path.join(ROOT, "content", mi.group(1) + ".tex")
+                if not os.path.exists(frag):
+                    frag = os.path.join(ROOT, mi.group(1) + ".tex")
+                out.extend(self.convert_fragment(
+                    open(frag, encoding="utf-8").read(), reglaseccio))
+                i += 1
+                continue
+
             # profile: inline/block novice aids
             if st.startswith(r"\begin{ajudanovell}"):
                 j = self._find_end(lines, i, "ajudanovell")
@@ -204,6 +217,34 @@ class Conv:
                 i += 1
                 continue
 
+            # reglament grids: graella / exemple are transparent wrappers
+            if re.match(r"\\begin\{(graella|exemple)\}", st):
+                flush()
+                envn = re.match(r"\\begin\{(\w+)\}", st).group(1)
+                j = self._find_end(lines, i, envn)
+                out.extend(self.convert_fragment("\n".join(lines[i + 1 : j]),
+                                                 reglaseccio))
+                i = j + 1
+                continue
+
+            # feristeles: collect every \feristela{name}{Dnn} into one line
+            if st.startswith(r"\begin{feristeles}"):
+                flush()
+                j = self._find_end(lines, i, "feristeles")
+                inner = "\n".join(lines[i + 1 : j])
+                ent = re.findall(r"\\feristela\{([^}]*)\}\{([^}]*)\}", inner)
+                out.append(inline(" · ".join(f"{a} {b}" for a, b in ent)))
+                i = j + 1
+                continue
+
+            # equipament group: **N · Títol:** 1 a · 2 b · … .
+            if st.startswith(r"\equipgrup"):
+                flush()
+                text, end = self._accumulate(lines, i)
+                out.append(self._equipgrup(text))
+                i = end + 1
+                continue
+
             # lists
             if re.match(r"\\begin\{(itemize|enumerate|trets)\}", st):
                 flush()
@@ -233,6 +274,29 @@ class Conv:
 
         flush()
         return out
+
+    def _accumulate(self, lines, i):
+        """Join lines from i until braces balance (one full macro call)."""
+        text, k = lines[i], i
+        while text.count("{") != text.count("}") and k + 1 < len(lines):
+            k += 1
+            text += "\n" + lines[k]
+        return text, k
+
+    def _equipgrup(self, text):
+        p = text.index("{")
+        num, p = _group(text, p)
+        titol, p = _group(text, text.index("{", p))
+        body, _ = _group(text, text.index("{", p))
+        items, pos = [], 0
+        while True:
+            m = re.search(r"\\eq\{", body[pos:])
+            if not m:
+                break
+            item, pos = _group(body, pos + m.end() - 1)
+            items.append(inline(item.strip()))
+        joined = " · ".join(f"{n} {it}" for n, it in enumerate(items, 1))
+        return f"**{inline(num)} · {inline(titol)}:** {joined}."
 
     def _find_end(self, lines, i, env):
         depth = 0

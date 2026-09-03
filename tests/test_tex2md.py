@@ -103,6 +103,39 @@ def test_trets_list_labels():
     assert blocks(src)[0] == "- **11 ·** **Artista:** dibuixa."
 
 
+# ------------------------------------------------------------- reglament ---
+def test_equipgrup_to_numbered_prose():
+    src = r"\equipgrup{1}{Armes}{\eq{espasa}\eq{maça}\eq{daga}}"
+    assert blocks(src)[0] == "**1 · Armes:** 1 espasa · 2 maça · 3 daga."
+
+
+def test_equipgrup_spanning_multiple_lines():
+    src = ("\\equipgrup{2}{Vestits}{\n"
+           "  \\eq{casc}\\eq{escut}\n"
+           "  \\eq{abric}}")
+    assert blocks(src)[0] == "**2 · Vestits:** 1 casc · 2 escut · 3 abric."
+
+
+def test_feristeles_joined():
+    src = ("\\begin{feristeles}\n"
+           "\\feristela{Aranya}{D6}\\feristela{Gat}{D28}\n"
+           "\\feristela{Vespa}{D10}\n"
+           "\\end{feristeles}")
+    assert blocks(src)[0] == "Aranya D6 · Gat D28 · Vespa D10"
+
+
+def test_graella_is_transparent():
+    src = ("\\begin{graella}{3}\n"
+           "\\equipgrup{1}{X}{\\eq{a}\\eq{b}}\n"
+           "\\end{graella}")
+    assert blocks(src)[0] == "**1 · X:** 1 a · 2 b."
+
+
+def test_exemple_is_transparent():
+    src = "\\begin{exemple}\nUn \\emph{exemple} clar.\n\\end{exemple}"
+    assert blocks(src) == ["Un *exemple* clar."]
+
+
 # ------------------------------------------------------------- profile -----
 def test_ajudanovell_dropped_only_in_compacte():
     src = ("Abans.\n\n"
