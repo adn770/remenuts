@@ -97,10 +97,13 @@
   {\textcolor{rmntFiletH2}{\titlerule[\rmntHiiRule]}\vspace{2mm}\\}
 \titlespacing*{\section}{0pt}{7mm}{2.4mm}
 % h3 = \subsection : blue display, smaller.
+% Asymmetric spacing: keep the space above, tighten the space below (~2/3) so the
+% heading binds to the text that follows. The below gap floors at \parskip
+% (titlesec maxes the afterskip with it), so a negative afterskip pulls it under.
 \titleformat{\subsection}
   {\rmntdisplayfont\color{rmntBlau}\fontsize{12.5}{14.5}\selectfont}
   {}{0pt}{}
-\titlespacing*{\subsection}{0pt}{4.5mm}{1.6mm}
+\titlespacing*{\subsection}{0pt}{4.5mm}{-1.5mm}
 % h4 = \subsubsection : blue display, near body size.
 \titleformat{\subsubsection}
   {\rmntdisplayfont\color{rmntBlau}\fontsize{11}{13}\selectfont}{}{0pt}{}
