@@ -5,9 +5,10 @@ Repo instructions for Claude. Read this first. Everything is colocated here.
 ## What this is
 
 The **Remenuts** RPG book line, migrated to a **single LaTeX source of truth**
-that builds three targets — `remenuts` (base rulebook), `far-complet` and
-`far-compacte` (the *El Far de la Cuina* adventure, full and compact) — plus
-derived Markdown and ODF. Inspired by `~/src/beb`. Author: Josep "Jep" Torra.
+that builds four targets — `remenuts` (base rulebook), `far-complet` and
+`far-compacte` (the *El Far de la Cuina* adventure, full and compact), and
+`remenuts-minuscul` (the rules as a two-column zine) — plus derived Markdown and
+ODF (the zine is print-only). Inspired by `~/src/beb`. Author: Josep "Jep" Torra.
 
 The original export lives OUTSIDE the repo at `~/src/remenuts/El_Far_de_la_Cuina_v12.md`
 (the conversion source and the fidelity ground truth) with its sample PDF.
@@ -46,6 +47,18 @@ The original export lives OUTSIDE the repo at `~/src/remenuts/El_Far_de_la_Cuina
 - **Profiles.** Whole-section exclusion is done in the master (the compact
   `\input` list is shorter). Inline novice aids use `\anovell{…}` / the
   `ajudanovell` environment (dropped by `[compacte]`).
+
+## The remenuts-minuscul zine edition
+
+Same shared ruleset (`content/shared/reglament/`), a different presentation. The
+reglament is split into `regles.tex` (prose) + `taules.tex` (grids); the
+Trets/Equipament/Feristeles data use semantic macros (`\equipgrup`, `\eq`,
+`feristela`, `graella{N}`, `exemple`) in `cls/remenuts-reglament.sty` that render
+plain prose/lists by default and multi-column grids when `\ifrmntminuscul` is
+true (set by `remenuts-minuscul.cls`). Keep BOTH renderings working, and add the
+plain form to `tex2md.py` for any new such macro. Vendored OFL fonts (Crimson
+Text, Mystery Quest) live in `fonts/` and load by Path — do NOT require them
+installed system-wide.
 
 ## Planols (floor plans)
 

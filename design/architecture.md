@@ -24,6 +24,7 @@ Tres objectius de compilació que comparteixen `content/shared/`:
 | `remenuts` | `books/remenuts.tex` | El reglament base sol. |
 | `far-complet` | `books/far-complet.tex` | L'aventura sencera + reglament (Annex D). |
 | `far-compacte` | `books/far-compacte.tex` | «Per qui ja sap jugar»: sense ajudes al director novell, sense Annex A ni Annex D. |
+| `remenuts-minuscul` | `books/remenuts-minuscul.tex` | El reglament en edició «zine» de dues columnes (recrea la maqueta original). Només PDF. |
 
 **Variants = contingut condicional.** L'exclusió de seccions senceres es fa al
 màster (la llista de `\input` del compacte és més curta). Les ajudes al director
@@ -72,6 +73,26 @@ Tres entorns `tcolorbox`, tots convertibles a blockquote de Markdown:
   recupera el blau previst, que distingeix llegir-en-veu-alta de consell.)
 - **`apuntador`** — consell al director: crema, etiqueta «L'apuntador».
 - **`cita`** — cita/diàleg sense etiqueta: crema, com un blockquote normal.
+
+## L'edició `remenuts-minuscul` (una font, dues renderitzacions)
+
+Recreació de la maqueta original de Google Docs (dues columnes, **Crimson Text**
++ **Mystery Quest** en blau, graelles) amb el **mateix** contingut compartit que
+el llibre `remenuts` pla. La clau és que el reglament es partit en dos fragments
+(`content/shared/reglament/regles.tex` prosa + `taules.tex` graelles;
+`reglament.tex` els inclou tots dos) i que les dades de Trets/Equipament/
+Feristeles usen **macros semàntiques** (`\equipgrup`, `\eq`, `feristela`,
+`graella{N}`, `exemple`) definides a `cls/remenuts-reglament.sty`. Cada macro
+té dues sortides, triades pel flag `\ifrmntminuscul`:
+
+- **pla** (remenuts.cls, per defecte) — prosa/llista, l'aspecte del manual;
+- **minúscul** (remenuts-minuscul.cls el posa a cert) — graelles multicolumna.
+
+`remenuts-minuscul.cls` afegeix les fonts vendoritzades, el blau, les capçaleres
+centrades en Mystery Quest i tenyeix `\emph` de blau (recrea els accents inline
+sense marcar el contingut). El convertidor `tex2md.py` sempre emet la forma
+plana, de manera que Markdown/ODF no depenen d'aquesta edició. Les fonts OFL
+viuen a `fonts/` (Crimson Text, Mystery Quest); XCharter i DejaVu venen amb TeX.
 
 ## Cadena de build i tipografia
 
