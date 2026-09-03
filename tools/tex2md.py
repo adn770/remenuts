@@ -115,8 +115,9 @@ def strip_comment(line):
 
 # --------------------------------------------------------------- blocks ----
 class Conv:
-    def __init__(self, compacte=False):
+    def __init__(self, compacte=False, year="2022"):
         self.compacte = compacte
+        self.year = year
 
     def planol(self, name):
         path = os.path.join(PLANOLS, name + ".txt")
@@ -125,6 +126,7 @@ class Conv:
 
     def convert_fragment(self, text, reglaseccio="##"):
         """Convert one fragment's body text to a list of Markdown blocks."""
+        text = text.replace(r"\rmntany", self.year)
         lines = text.split("\n")
         out, i = [], 0
         buf = []  # accumulating paragraph lines
@@ -389,6 +391,8 @@ def read_master(path):
     ('section', level, title) or ('para', text)."""
     text = open(path, encoding="utf-8").read()
     compacte = bool(re.search(r"\\documentclass\[[^]]*\bcompacte\b[^]]*\]", text))
+    my = re.search(r"\\renewcommand\{\\rmntany\}\{(\d+)\}", text)
+    year = my.group(1) if my else "2022"
     title = subtitle = ""
     mt = re.search(r"\\rmnttitle\{", text)
     if mt:
@@ -417,12 +421,12 @@ def read_master(path):
         me = re.match(r"\\emph\{", st)
         if me:
             directives.append(("para", st, None))
-    return compacte, title, subtitle, directives
+    return compacte, title, subtitle, directives, year
 
 
 def convert_book(master_path):
-    compacte, title, subtitle, directives = read_master(master_path)
-    conv = Conv(compacte=compacte)
+    compacte, title, subtitle, directives, year = read_master(master_path)
+    conv = Conv(compacte=compacte, year=year)
     blocks = []
     if title:
         blocks.append("# " + inline(title))
