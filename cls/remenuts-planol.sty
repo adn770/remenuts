@@ -1,0 +1,25 @@
+% remenuts-planol.sty — the \planol figure macro.
+%
+% A planol (floor-plan diagram) is a figure with TWO twinned source assets in
+% assets/planols/, keyed by a shared <name>:
+%   <name>.svg  — hand-drawn vector, the PRINT representation (this file)
+%   <name>.txt  — the ASCII-art original, the MARKDOWN representation
+%                 (emitted by tools/tex2md.py; not used by the PDF build)
+%
+% The build pre-converts each SVG to build/planols/<name>.pdf with rsvg-convert
+% (see the Makefile), and \planol{<name>} drops that PDF in, centred, capped at
+% the text width, kept together on one page.
+\ProvidesPackage{remenuts-planol}[2026/09/03 Remenuts planol figures]
+\RequirePackage{graphicx}
+\RequirePackage{adjustbox}
+
+% Look for the converted PDFs first, then any raster fallback.
+\graphicspath{{build/planols/}{assets/planols/}}
+
+\newcommand{\planol}[1]{%
+  \par\vspace{4mm}%
+  \begin{center}%
+    \adjustbox{max width=\linewidth}{\includegraphics{#1}}%
+  \end{center}%
+  \vspace{2mm}\par
+}

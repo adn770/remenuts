@@ -1,0 +1,50 @@
+% remenuts-tokens.tex — all tunable layout knobs in ONE place.
+% Change colours, sizes, rule weights and spacing HERE, not scattered in the
+% class or content. Mirrors the palette and metrics of the original wkhtmltopdf
+% sample (build_far.py + its CSS) so the LaTeX PDF stays visually faithful.
+
+% --- Palette: diagram families (kept in sync with the SVG planols) ----------
+% gris = mobles i estructura · blau = aigua i finestra · ambre = cases i camins
+\definecolor{rmntGrisFons}{HTML}{F3F1EA}
+\definecolor{rmntGrisVora}{HTML}{6B6A65}
+\definecolor{rmntGrisText}{HTML}{2C2C2A}
+\definecolor{rmntBlauFons}{HTML}{E6F1FB}
+\definecolor{rmntBlauVora}{HTML}{3A7CB8}
+\definecolor{rmntBlauText}{HTML}{0C447C}
+\definecolor{rmntAmbreFons}{HTML}{FAEEDA}
+\definecolor{rmntAmbreVora}{HTML}{A8721B}
+\definecolor{rmntAmbreText}{HTML}{633806}
+\definecolor{rmntCoure}{HTML}{B5651D}
+
+% --- Ink and structural greys ----------------------------------------------
+\definecolor{rmntInk}{HTML}{1A1A1A}       % body text
+\definecolor{rmntSubtitol}{HTML}{666666}  % title subtitle
+\definecolor{rmntFiletH2}{HTML}{BBBBBB}   % thin rule above each h2
+
+% --- Callout boxes ----------------------------------------------------------
+% L'apuntador (director aside): cream, warm border
+\definecolor{rmntApuntadorVora}{HTML}{8A7A55}
+\definecolor{rmntApuntadorFons}{HTML}{F7F4EC}
+% En veu alta (read-aloud): blue border, cool fill, blue label
+\definecolor{rmntVeuAltaVora}{HTML}{3A6EA8}
+\definecolor{rmntVeuAltaFons}{HTML}{EEF3F9}
+
+% --- ASCII / verbatim block (character sheets, fallback planols) -------------
+\definecolor{rmntMonoFons}{HTML}{FBFAF7}
+\definecolor{rmntMonoVora}{HTML}{CCC4AD}
+
+% --- Type sizes (pt) --------------------------------------------------------
+% Body 10.5/1.5 · title 26 · subtitle 9.5 · h2 13 · h3 11 · mono 7.2
+\newcommand{\rmntBodySize}{10.5}
+\newcommand{\rmntBodyLeading}{15.75}   % 1.5 * 10.5
+\newcommand{\rmntTitleSize}{26}
+\newcommand{\rmntTitleLeading}{29}
+\newcommand{\rmntSubtitleSize}{9.5}
+\newcommand{\rmntHiiSize}{13}
+\newcommand{\rmntHiiiSize}{11}
+\newcommand{\rmntMonoSize}{7.2}
+\newcommand{\rmntMonoLeading}{9.6}
+
+% --- Rule weights -----------------------------------------------------------
+\newcommand{\rmntTitleRule}{1.6pt}     % black rule under the subtitle
+\newcommand{\rmntHiiRule}{0.6pt}       % grey rule above each h2

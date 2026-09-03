@@ -1,0 +1,68 @@
+% remenuts-callouts.sty — the two shaded aside boxes of the book.
+%
+%   veualta   — read-aloud text ("En veu alta"): blue border + cool fill, with
+%               a small-caps blue label. In the sample this is the box the
+%               narrator reads to the player verbatim.
+%   apuntador — director aside ("L'apuntador"): warm cream box, advice to the
+%               person running the game.
+%
+% Both flatten to a Markdown block-quote in the tex2md converter; the label
+% travels as the first bold line so the round trip is lossless.
+\ProvidesPackage{remenuts-callouts}[2026/09/03 Remenuts callout boxes]
+\RequirePackage[most]{tcolorbox}
+
+% \begin{veualta}[N] ... \end{veualta}
+% Optional N is the read-aloud cue's sequence number (cross-referenced from
+% "La nit condensada"); rendered as a small blue badge after the label.
+\newtcolorbox{veualta}[1][]{%
+  breakable,
+  enhanced,
+  colback=rmntVeuAltaFons,
+  colframe=rmntVeuAltaVora,
+  boxrule=0pt,
+  leftrule=2.5pt,
+  arc=0pt, outer arc=0pt,
+  boxsep=0pt,
+  left=5mm, right=4mm, top=3mm, bottom=3mm,
+  before skip=4mm, after skip=5mm,
+  fontupper=\fontsize{10.8}{16.2}\selectfont,
+  before upper={%
+    {\footnotesize\addfontfeatures{LetterSpace=12.0}%
+     \textcolor{rmntVeuAltaVora}{EN VEU ALTA}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{1.2mm}\raisebox{-0.2ex}{\tcbox[on line, size=fbox, boxsep=0.4mm,
+        left=0.9mm, right=0.9mm, top=0mm, bottom=0mm, arc=1mm,
+        colback=rmntVeuAltaVora, colframe=rmntVeuAltaVora]{%
+        \color{white}\scriptsize\bfseries #1}}%
+    \fi\par
+    \vspace{1.5mm}},
+}
+
+% Plain quoted block (dialogue, epigraph): the default cream box WITHOUT a
+% label — matches an unmarked Markdown block-quote in the sample.
+\newtcolorbox{cita}{%
+  breakable,
+  enhanced,
+  colback=rmntApuntadorFons,
+  colframe=rmntApuntadorVora,
+  boxrule=0pt,
+  leftrule=2.5pt,
+  arc=0pt, outer arc=0pt,
+  boxsep=0pt,
+  left=5mm, right=4mm, top=3mm, bottom=3mm,
+  before skip=4mm, after skip=5mm,
+}
+
+\newtcolorbox{apuntador}[1][L'apuntador]{%
+  breakable,
+  enhanced,
+  colback=rmntApuntadorFons,
+  colframe=rmntApuntadorVora,
+  boxrule=0pt,
+  leftrule=2.5pt,
+  arc=0pt, outer arc=0pt,
+  boxsep=0pt,
+  left=5mm, right=4mm, top=3mm, bottom=3mm,
+  before skip=4mm, after skip=5mm,
+  before upper={\textbf{#1}\par\vspace{1.2mm}},
+}
