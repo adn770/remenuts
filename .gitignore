@@ -1,0 +1,20 @@
+# Build artifacts — everything here is regenerable.
+build/
+
+# Derived outputs (produced by the converters from the LaTeX source).
+*.pdf.out
+
+# Debug scratch (temporary development artifacts; keep the dir).
+debug/*
+!debug/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+*~
