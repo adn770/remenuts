@@ -2,8 +2,9 @@
 %
 % Single LaTeX source of truth (inspired by BeB). Builds the print PDF with
 % LuaLaTeX; the Markdown/ODF derivations are produced by tools/tex2md.py from
-% the same content fragments. Visual target: the original wkhtmltopdf sample
-% (Charter body, cream/blue callouts, hand-drawn SVG planols).
+% the same content fragments. Look: Crimson Text body + Mystery Quest blue
+% display headings (shared with remenuts-minuscul), cream/blue callouts,
+% hand-drawn SVG planols.
 %
 % Class options:
 %   compacte   — build the "for players who already know the game" variant:
@@ -23,13 +24,19 @@
 % --- Engine-native Unicode + fonts -----------------------------------------
 \RequirePackage{fontspec}
 \RequirePackage{microtype}
-\setmainfont{XCharter}[
-  Numbers      = OldStyle,
-  Ligatures    = TeX,
-]
+% Crimson Text body + Mystery Quest display headings (blue), sharing the look of
+% the remenuts-minuscul zine edition. OFL fonts vendored in fonts/.
+\setmainfont{CrimsonText}[
+  Path = fonts/crimson-text/, Extension = .ttf,
+  UprightFont = *-Regular, BoldFont = *-Bold,
+  ItalicFont = *-Italic, BoldItalicFont = *-BoldItalic ]
 % DejaVu Sans Mono for the ASCII art / character sheets; the widest planol is
 % 94 columns, so the fitxa environment scales to fit the text block.
 \setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+% Mystery Quest, the display face for the title and section headings. Defined
+% here (before remenuts-reglament) so its \providecommand skips.
+\newfontfamily\rmntdisplayfont{MysteryQuest}[
+  Path = fonts/mystery-quest/, Extension = .ttf, UprightFont = *-Regular ]
 
 % Glyph fallbacks: XCharter lacks the circled cue-numbers and the decorative
 % emoji used in the "La nit condensada" cross-references. The source keeps the
@@ -53,9 +60,12 @@
 \RequirePackage{needspace}
 \RequirePackage{enumitem}
 \setlist{nosep,leftmargin=6mm,topsep=2pt}
+% List numbers/bullets in blue Mystery Quest, matching the zine edition.
+\setlist[enumerate]{label=\textcolor{rmntBlau}{\rmntdisplayfont\arabic*.}}
+\setlist[itemize]{label=\textcolor{rmntBlau}{\textbullet}}
 % d66 trait table (Trets característics): the two-digit code is the item label.
 \newlist{trets}{description}{1}
-\setlist[trets]{font=\normalfont, style=sameline, labelsep=1.5mm,
+\setlist[trets]{font=\color{rmntBlau}\rmntdisplayfont, style=sameline, labelsep=1.5mm,
   leftmargin=7mm, itemsep=1.2pt, topsep=2pt}
 \RequirePackage{booktabs}
 \RequirePackage{array}
@@ -75,23 +85,23 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2.4mm plus 0.4mm minus 0.4mm}
 
-% --- Section formatting (titlesec): h2 rule, sizes, keep-with-next ----------
+% --- Section formatting (titlesec): Mystery Quest blue, left-aligned ---------
 \RequirePackage{titlesec}
-% h2 = \section : 13pt bold, thin grey rule above, bound to following text.
+% h2 = \section : blue display, thin grey rule above, bound to following text.
 \titleformat{\section}
-  {\normalfont\bfseries\fontsize{\rmntHiiSize}{\rmntHiiSize}\selectfont}
+  {\rmntdisplayfont\color{rmntBlau}\fontsize{15}{17}\selectfont}
   {}{0pt}
   {\textcolor{rmntFiletH2}{\titlerule[\rmntHiiRule]}\vspace{2mm}\\}
 \titlespacing*{\section}{0pt}{7mm}{2.4mm}
-% h3 = \subsection : 11pt bold.
+% h3 = \subsection : blue display, smaller.
 \titleformat{\subsection}
-  {\normalfont\bfseries\fontsize{\rmntHiiiSize}{\rmntHiiiSize}\selectfont}
+  {\rmntdisplayfont\color{rmntBlau}\fontsize{12.5}{14.5}\selectfont}
   {}{0pt}{}
-\titlespacing*{\subsection}{0pt}{4.5mm}{1.8mm}
-% h4 = \subsubsection : body-size bold run-in feel, small space.
+\titlespacing*{\subsection}{0pt}{4.5mm}{1.6mm}
+% h4 = \subsubsection : blue display, near body size.
 \titleformat{\subsubsection}
-  {\normalfont\bfseries\normalsize}{}{0pt}{}
-\titlespacing*{\subsubsection}{0pt}{3.5mm}{1.4mm}
+  {\rmntdisplayfont\color{rmntBlau}\fontsize{11}{13}\selectfont}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{3.5mm}{1.2mm}
 % Keep headings with the content that follows.
 \RequirePackage[document]{ragged2e}
 
@@ -103,14 +113,14 @@
 % --- Document title block ---------------------------------------------------
 % \rmnttitle{Main title}{subtitle line}
 \newcommand{\rmnttitle}[2]{%
-  {\fontsize{\rmntTitleSize}{\rmntTitleLeading}\selectfont\bfseries
-   \addfontfeatures{LetterSpace=-1.0}#1\par}%
+  {\rmntdisplayfont\fontsize{\rmntTitleSize}{\rmntTitleLeading}\selectfont
+   \color{rmntBlauTitol}#1\par}%
   \vspace{2mm}%
   {\fontsize{\rmntSubtitleSize}{\rmntSubtitleSize}\selectfont
    \color{rmntSubtitol}#2\par}%
-  \vspace{3mm}%
-  {\color{rmntInk}\rule{\linewidth}{\rmntTitleRule}}\par
-  \vspace{7mm}%
+  \vspace{2.5mm}%
+  {\color{rmntBlauTitol}\rule{\linewidth}{\rmntTitleRule}}\par
+  \vspace{6mm}%
 }
 
 % --- Profile switch: novice aids -------------------------------------------
@@ -129,6 +139,9 @@
 
 % --- Semantic inline markup (shared by PDF + the tex2md converter) ----------
 \newcommand{\terme}[1]{\textbf{#1}}   % bold lead-in / key term
+% \pnj{...} — a character/creature name, in blue so the narrator finds it fast
+% (bold blue in print; flattens to bold in Markdown, which has no colour).
+\newcommand{\pnj}[1]{\textbf{\textcolor{rmntBlau}{#1}}}
 % (emphasis uses plain \emph / \textbf so pandoc-style conversion is trivial)
 
 % --- Load the callout boxes and the planol figure macro --------------------

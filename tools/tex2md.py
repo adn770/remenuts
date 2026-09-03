@@ -71,11 +71,11 @@ def inline(s):
     while i < len(s):
         c = s[i]
         if c == "\\":
-            m = re.match(r"\\(textbf|emph|textit|textsl|term)\b\s*", s[i:])
+            m = re.match(r"\\(textbf|emph|textit|textsl|term|pnj)\b\s*", s[i:])
             if m and i + m.end() < len(s) and s[i + m.end()] == "{":
                 cmd = m.group(1)
                 inner, nxt = _group(s, i + m.end())
-                wrap = "**" if cmd in ("textbf", "term") else "*"
+                wrap = "**" if cmd in ("textbf", "term", "pnj") else "*"
                 out.append(wrap + inline(inner) + wrap)
                 i = nxt
                 continue
