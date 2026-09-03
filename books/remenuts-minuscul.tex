@@ -7,13 +7,14 @@
 \begin{document}
 \rmnttitle{Remenuts, un joc de rol minúscul}{}
 
-% Prose rules flow across two balanced columns.
+% Page 1: prose rules across two balanced columns.
 \begin{multicols}{2}
 \input{shared/reglament/regles}
 \end{multicols}
 
-% The grid sections: each heading spans full width, then its own column count
-% (Trets 2, Equipament 3, Feristeles 5) via the graella / feristeles envs.
+% Page 2: the grid sections start on a fresh page; each heading spans full width,
+% then its own column count (Trets 2, Equipament 3, Feristeles 5).
+\clearpage
 \input{shared/reglament/taules}
 
 \end{document}

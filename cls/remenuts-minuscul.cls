@@ -52,10 +52,13 @@
   {\centering\rmntdisplayfont\fontsize{13}{15}\selectfont\color{rmntBlau}#1\par}%
   \nopagebreak\vspace{0.4mm}}
 
-% Document title (full width, before the columns).
+% Document title (full width, before the columns): a deeper blue than the
+% section headings, underlined by a full-width rule.
 \newcommand{\rmnttitle}[2]{%
-  {\centering\rmntdisplayfont\fontsize{26}{30}\selectfont\color{rmntBlau}#1\par}%
+  {\centering\rmntdisplayfont\fontsize{27}{31}\selectfont\color{rmntBlauTitol}#1\par}%
   \ifx\relax#2\relax\else{\centering\color{rmntSubtitol}#2\par}\fi
+  \vspace{1.4mm}%
+  {\color{rmntBlauTitol}\rule{\linewidth}{1pt}}\par
   \vspace{2mm}}
 
 % --- The Exemple box (blue tint) -------------------------------------------

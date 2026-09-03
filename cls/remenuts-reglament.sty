@@ -42,7 +42,16 @@
   \ifrmntminuscul #1~\textbf{#2}\par
   \else\ifrmntferifirst\rmntferifirstfalse\else\unskip\ \textperiodcentered\ \fi#1~#2\fi}
 
-% --- Exemple — a blue tinted box in the zine, plain prose in the rulebook ------
+% Zine-only column break (transparent in the single-column rulebook), for
+% keeping a section together in the two-column layout.
+\newcommand{\reglacolbreak}{\ifrmntminuscul\columnbreak\fi}
+
+% --- Exemple — a blue tinted box (title INSIDE) in the zine; a plain titled
+% section in the rulebook. The "Exemple" heading is owned by this environment.
 \newenvironment{exemple}
-  {\ifrmntminuscul\begin{rmntexemplebox}\fi}
+  {\ifrmntminuscul
+     \begin{rmntexemplebox}%
+     {\centering\rmntdisplayfont\fontsize{13}{15}\selectfont
+      \color{rmntBlau}Exemple\par}\vspace{0.6mm}%
+   \else\reglaseccio{Exemple}\fi}
   {\ifrmntminuscul\end{rmntexemplebox}\fi}

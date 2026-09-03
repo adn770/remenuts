@@ -61,7 +61,7 @@ _SIMPLE = {
     r"\textasciitilde": "~", r"\textasciicircum": "^",
     r"\ldots": "…", r"\dots": "…", r"\,": " ", r"\ ": " ",
     r"\bigskip": "", r"\medskip": "", r"\smallskip": "",
-    r"\textperiodcentered": "·", r"\nopagebreak": "",
+    r"\textperiodcentered": "·", r"\nopagebreak": "", r"\reglacolbreak": "",
 }
 
 
@@ -217,11 +217,20 @@ class Conv:
                 i += 1
                 continue
 
-            # reglament grids: graella / exemple are transparent wrappers
-            if re.match(r"\\begin\{(graella|exemple)\}", st):
+            # graella is a transparent wrapper
+            if st.startswith(r"\begin{graella}"):
                 flush()
-                envn = re.match(r"\\begin\{(\w+)\}", st).group(1)
-                j = self._find_end(lines, i, envn)
+                j = self._find_end(lines, i, "graella")
+                out.extend(self.convert_fragment("\n".join(lines[i + 1 : j]),
+                                                 reglaseccio))
+                i = j + 1
+                continue
+
+            # exemple owns its heading, then wraps the example prose
+            if st.startswith(r"\begin{exemple}"):
+                flush()
+                j = self._find_end(lines, i, "exemple")
+                out.append(reglaseccio + " Exemple")
                 out.extend(self.convert_fragment("\n".join(lines[i + 1 : j]),
                                                  reglaseccio))
                 i = j + 1
