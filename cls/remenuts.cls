@@ -104,10 +104,11 @@
   {\rmntdisplayfont\color{rmntBlau}\fontsize{12.5}{14.5}\selectfont}
   {}{0pt}{}
 \titlespacing*{\subsection}{0pt}{4.5mm}{-1.5mm}
-% h4 = \subsubsection : blue display, near body size.
+% h4 = \subsubsection : blue display, near body size. Asymmetric like h3 (space
+% above kept, space below pulled under \parskip) for consistency if ever used.
 \titleformat{\subsubsection}
   {\rmntdisplayfont\color{rmntBlau}\fontsize{11}{13}\selectfont}{}{0pt}{}
-\titlespacing*{\subsubsection}{0pt}{3.5mm}{1.2mm}
+\titlespacing*{\subsubsection}{0pt}{3.5mm}{-1.5mm}
 % Keep headings with the content that follows.
 \RequirePackage[document]{ragged2e}
 
