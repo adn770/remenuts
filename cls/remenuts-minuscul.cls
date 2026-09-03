@@ -25,6 +25,8 @@
 \input{remenuts-tokens.tex}
 \RequirePackage[a4paper,top=12mm,bottom=12mm,left=12mm,right=12mm]{geometry}
 \RequirePackage[most]{tcolorbox}
+\RequirePackage{array}
+\RequirePackage{colortbl}   % \arrayrulecolor for the blue table rules
 \RequirePackage{remenuts-reglament}
 \rmntminuscultrue
 
@@ -39,11 +41,12 @@
 \DeclareTextFontCommand{\emph}{\itshape\color{rmntBlau}}
 % List markers in blue.
 \setlist{nosep,leftmargin=5.5mm,topsep=2pt}
-\setlist[enumerate]{label=\textcolor{rmntBlau}{\arabic*.}}
+% List numbers use the Mystery Quest display face, in blue (as the original).
+\setlist[enumerate]{label=\textcolor{rmntBlau}{\rmntdisplayfont\arabic*.}}
 \setlist[itemize]{label=\textcolor{rmntBlau}{\textbullet}}
-% d66 trait table: two-digit code as a blue label.
+% d66 trait table: two-digit code as a blue Mystery Quest label.
 \newlist{trets}{description}{1}
-\setlist[trets]{font=\color{rmntBlau}\normalfont, style=sameline, labelsep=1.5mm,
+\setlist[trets]{font=\color{rmntBlau}\rmntdisplayfont, style=sameline, labelsep=1.5mm,
   leftmargin=7mm, itemsep=1.4pt, topsep=2pt}
 
 % --- Headings: centred Mystery Quest, blue ---------------------------------

@@ -217,10 +217,11 @@ class Conv:
                 i += 1
                 continue
 
-            # graella is a transparent wrapper
-            if st.startswith(r"\begin{graella}"):
+            # graella / equipament are transparent wrappers
+            mw = re.match(r"\\begin\{(graella|equipament)\}", st)
+            if mw:
                 flush()
-                j = self._find_end(lines, i, "graella")
+                j = self._find_end(lines, i, mw.group(1))
                 out.extend(self.convert_fragment("\n".join(lines[i + 1 : j]),
                                                  reglaseccio))
                 i = j + 1

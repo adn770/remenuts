@@ -13,8 +13,12 @@
 \providecommand{\rmntdisplayfont}{}   % Mystery Quest in the zine; no-op otherwise
 
 % --- graella{N} — an N-column grid in the zine, transparent in the rulebook ---
+% In the zine a thin blue rule separates the columns (defining the table).
 \newenvironment{graella}[1]
-  {\ifrmntminuscul\setlength{\columnsep}{5mm}\begin{multicols}{#1}\fi}
+  {\ifrmntminuscul
+     \setlength{\columnsep}{5mm}\setlength{\columnseprule}{0.4pt}%
+     \renewcommand{\columnseprulecolor}{\color{rmntBlauTitol!30}}%
+     \begin{multicols}{#1}\fi}
   {\ifrmntminuscul\end{multicols}\fi}
 
 % --- Equipament — \equipgrup{N}{Títol}{ \eq{..}\eq{..} … } -------------------
@@ -24,12 +28,36 @@
   \ifrmntminuscul\item #1%
   \else\stepcounter{rmnteq}\ifnum\value{rmnteq}>1\unskip\ \textperiodcentered\ \fi
        \arabic{rmnteq}~#1\fi}
+% The 6 groups lay out row-major in a 3-column table (1 2 3 / 4 5 6) with thin
+% blue column rules and a rule between the two rows. The alignment tokens (& and
+% \\) can't live inside a conditional in a live tabular, so the body is built up
+% as a token list (separators appended by \equipgrup) and typeset all at once.
+\newcounter{rmntgrup}
+\newenvironment{equipament}
+  {\ifrmntminuscul\setcounter{rmntgrup}{0}\gdef\rmnteqbody{}\fi}
+  {\ifrmntminuscul
+     \arrayrulecolor{rmntBlauTitol!30}\par\nobreak\smallskip\noindent
+     \begin{tabular}{@{}p{0.30\linewidth}@{\hspace{2mm}}|@{\hspace{2mm}}%
+       p{0.30\linewidth}@{\hspace{2mm}}|@{\hspace{2mm}}p{0.30\linewidth}@{}}%
+       \rmnteqbody
+     \end{tabular}\arrayrulecolor{black}%
+   \fi}
+\newcommand{\rmnteqcell}[3]{%
+  {\rmntdisplayfont\color{rmntBlau}#1 \textperiodcentered\ #2}\par\nopagebreak
+  \begin{enumerate}[nosep,leftmargin=5.5mm,
+    label=\textcolor{rmntBlau}{\rmntdisplayfont\arabic*.}]#3\end{enumerate}}
 \newcommand{\equipgrup}[3]{%
   \ifrmntminuscul
-    {\rmntdisplayfont\color{rmntBlau}#1 \textperiodcentered\ #2}\par\nopagebreak
-    \begin{enumerate}[nosep,leftmargin=5.5mm,label=\textcolor{rmntBlau}{\arabic*.}]%
-      #3%
-    \end{enumerate}\smallskip
+    \stepcounter{rmntgrup}%
+    \ifcase\value{rmntgrup}\relax
+      \or                                                   % 1: first cell
+      \or\g@addto@macro\rmnteqbody{&}%                       % 2
+      \or\g@addto@macro\rmnteqbody{&}%                       % 3
+      \or\g@addto@macro\rmnteqbody{\\[1mm]\hline\noalign{\smallskip}}% 4
+      \or\g@addto@macro\rmnteqbody{&}%                       % 5
+      \or\g@addto@macro\rmnteqbody{&}%                       % 6
+    \fi
+    \g@addto@macro\rmnteqbody{\rmnteqcell{#1}{#2}{#3}}%
   \else
     \par\textbf{#1 \textperiodcentered\ #2:} \setcounter{rmnteq}{0}#3.\par
   \fi}
@@ -39,7 +67,7 @@
 \newif\ifrmntferifirst
 \newenvironment{feristeles}{\rmntferifirsttrue\begin{graella}{5}}{\end{graella}}
 \newcommand{\feristela}[2]{%
-  \ifrmntminuscul #1~\textbf{#2}\par
+  \ifrmntminuscul #1~{\rmntdisplayfont\color{rmntBlau}#2}\par
   \else\ifrmntferifirst\rmntferifirstfalse\else\unskip\ \textperiodcentered\ \fi#1~#2\fi}
 
 % Zine-only column break (transparent in the single-column rulebook), for
