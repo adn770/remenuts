@@ -1,0 +1,48 @@
+% remenuts-reglament.sty — semantic macros for the ruleset data whose PRESENTATION
+% differs between editions but whose CONTENT is single-sourced in
+% content/shared/reglament/. Every macro renders two ways, chosen by the flag
+% \ifrmntminuscul:
+%   plain (remenuts.cls, default false) — prose / inline lists, the rulebook look;
+%   minuscul (remenuts-minuscul.cls sets it true) — the two-column zine grids.
+% The tex2md converter always emits the plain form (see tools/tex2md.py).
+\ProvidesPackage{remenuts-reglament}[2026/09/03 Remenuts ruleset data macros]
+\RequirePackage{multicol}
+\RequirePackage{enumitem}
+
+\newif\ifrmntminuscul                 % true only under the minuscul class
+\providecommand{\rmntdisplayfont}{}   % Mystery Quest in the zine; no-op otherwise
+
+% --- graella{N} — an N-column grid in the zine, transparent in the rulebook ---
+\newenvironment{graella}[1]
+  {\ifrmntminuscul\setlength{\columnsep}{5mm}\begin{multicols}{#1}\fi}
+  {\ifrmntminuscul\end{multicols}\fi}
+
+% --- Equipament — \equipgrup{N}{Títol}{ \eq{..}\eq{..} … } -------------------
+% plain: "N · Títol: 1 a · 2 b · … ."   ·   zine: blue title + numbered list.
+\newcounter{rmnteq}
+\newcommand{\eq}[1]{%
+  \ifrmntminuscul\item #1%
+  \else\stepcounter{rmnteq}\ifnum\value{rmnteq}>1\unskip\ \textperiodcentered\ \fi
+       \arabic{rmnteq}~#1\fi}
+\newcommand{\equipgrup}[3]{%
+  \ifrmntminuscul
+    {\rmntdisplayfont\color{rmntBlau}#1 \textperiodcentered\ #2}\par\nopagebreak
+    \begin{enumerate}[nosep,leftmargin=5.5mm,label=\textcolor{rmntBlau}{\arabic*.}]%
+      #3%
+    \end{enumerate}\smallskip
+  \else
+    \par\textbf{#1 \textperiodcentered\ #2:} \setcounter{rmnteq}{0}#3.\par
+  \fi}
+
+% --- Feristeles — \feristela{Nom}{Dnn} inside the feristeles environment -------
+% plain: joined by " · " on one line   ·   zine: one per line, flows 5 columns.
+\newif\ifrmntferifirst
+\newenvironment{feristeles}{\rmntferifirsttrue\begin{graella}{5}}{\end{graella}}
+\newcommand{\feristela}[2]{%
+  \ifrmntminuscul #1~\textbf{#2}\par
+  \else\ifrmntferifirst\rmntferifirstfalse\else\unskip\ \textperiodcentered\ \fi#1~#2\fi}
+
+% --- Exemple — a blue tinted box in the zine, plain prose in the rulebook ------
+\newenvironment{exemple}
+  {\ifrmntminuscul\begin{rmntexemplebox}\fi}
+  {\ifrmntminuscul\end{rmntexemplebox}\fi}

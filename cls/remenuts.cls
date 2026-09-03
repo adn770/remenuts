@@ -134,6 +134,7 @@
 % --- Load the callout boxes and the planol figure macro --------------------
 \RequirePackage{remenuts-callouts}
 \RequirePackage{remenuts-planol}
+\RequirePackage{remenuts-reglament}
 
 % --- Running footer: "<book>  ·  <version>"  left, page number right --------
 \RequirePackage{fancyhdr}
