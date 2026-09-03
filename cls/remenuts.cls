@@ -73,14 +73,8 @@
 \RequirePackage{booktabs}
 \RequirePackage{array}
 
-% --- Verbatim ASCII blocks (character sheets = the fitxa environment) -------
-% Kept as monospace in every output (PDF + Markdown + ODF). DejaVu Sans Mono
-% carries the box-drawing glyphs (─ │ □). The 4 planols do NOT use this — they
-% become \planol{...} (SVG in print, ASCII in Markdown).
-\RequirePackage{fancyvrb}
-\DefineVerbatimEnvironment{fitxa}{Verbatim}{%
-  fontsize=\footnotesize, frame=single,
-  rulecolor=\color{rmntMonoVora}, framesep=3mm, samepage=true}
+% (The pregenerated character sheets are the typeset `fitxa` card from
+% remenuts-fitxa.sty, loaded further down.)
 
 % --- Base body: 10.5/15.75, Charter, ragged-ish justified ------------------
 \renewcommand{\normalsize}{\fontsize{\rmntBodySize}{\rmntBodyLeading}\selectfont}
@@ -173,6 +167,7 @@
 \RequirePackage{remenuts-callouts}
 \RequirePackage{remenuts-planol}
 \RequirePackage{remenuts-reglament}
+\RequirePackage{remenuts-fitxa}
 
 % Reserve space before a callout box so a short one doesn't strand its label at a
 % page foot or split across the boundary; a box taller than the reserve still

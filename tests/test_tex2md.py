@@ -69,9 +69,24 @@ def test_planol_emits_ascii_asset():
     assert "TAULA CENTRAL" in md
 
 
-def test_fitxa_is_verbatim_fence():
-    md = blocks("\\begin{fitxa}\nNom  AÏDA\n\\end{fitxa}")[0]
-    assert md == "```\nNom  AÏDA\n```"
+def test_fitxa_card_to_markdown():
+    src = ("\\begin{fitxa}{Aïda Setrill}\n"
+           "\\stats{1}{2}{3}\n"
+           "\\vitals{10}{8}{0}\n"
+           "\\fitxaseccio{Tret característic}\n"
+           "\\tret{Nas de xef}{endevina.}\n"
+           "\\fitxaseccio{Equipament}\n"
+           "\\begin{equipfitxa}\n\\item Ham\n\\item Daga\n\\end{equipfitxa}\n"
+           "\\tirada\n"
+           "\\end{fitxa}")
+    md = blocks(src)
+    assert md[0] == "**Aïda Setrill**"
+    assert md[1] == ("Força 1 · Seny 2 · Enginy 3 · "
+                     "Punts de vida 10 · Capacitat 8 · Nivell 0")
+    assert "**Tret característic**" in md
+    assert "- **Nas de xef** endevina." in md
+    assert any("1. Ham" in b for b in md)
+    assert md[-1].startswith("*2d6")
 
 
 def test_nested_list_indents_and_no_env_leak():

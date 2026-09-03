@@ -208,11 +208,34 @@ class Conv:
                 i = j + 1
                 continue
 
-            # verbatim character sheet
-            if st.startswith(r"\begin{fitxa}"):
+            # character sheet card -> a clean Markdown block
+            mf = re.match(r"\\begin\{fitxa\}\{(.*)\}", st)
+            if mf:
+                flush()
                 j = self._find_end(lines, i, "fitxa")
-                out.append("```\n" + "\n".join(lines[i + 1 : j]) + "\n```")
+                out.extend(self._fitxa(mf.group(1), "\n".join(lines[i + 1 : j])))
                 i = j + 1
+                continue
+
+            # sheet section label / trait / roll reminder
+            ms = re.match(r"\\fitxaseccio\{([^}]*)\}", st)
+            if ms:
+                flush()
+                out.append("**" + inline(ms.group(1)) + "**")
+                i += 1
+                continue
+            mt = re.match(r"\\tret\{(.*?)\}\{(.*)\}", st)
+            if mt:
+                flush()
+                out.append("- **" + inline(mt.group(1)) + "** " + inline(mt.group(2)))
+                i += 1
+                continue
+            if st == r"\tirada":
+                flush()
+                out.append("*2d6 + característica + 1 per cada objecte, tret o aliat "
+                           "que hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt "
+                           "difícil*")
+                i += 1
                 continue
 
             # planol
@@ -262,7 +285,7 @@ class Conv:
                 continue
 
             # lists
-            if re.match(r"\\begin\{(itemize|enumerate|trets)\}", st):
+            if re.match(r"\\begin\{(itemize|enumerate|trets|equipfitxa)\}", st):
                 flush()
                 envn = re.match(r"\\begin\{(\w+)\}", st).group(1)
                 j = self._find_end(lines, i, envn)
@@ -314,6 +337,24 @@ class Conv:
         joined = " · ".join(f"{n} {it}" for n, it in enumerate(items, 1))
         return f"**{inline(num)} · {inline(titol)}:** {joined}."
 
+    def _fitxa(self, name, inner):
+        out = ["**" + inline(name) + "**"]
+        st = re.search(r"\\stats\{(.*?)\}\{(.*?)\}\{(.*?)\}", inner)
+        vt = re.search(r"\\vitals\{(.*?)\}\{(.*?)\}\{(.*?)\}", inner)
+        stat = []
+        if st:
+            stat += ["Força " + st.group(1), "Seny " + st.group(2),
+                     "Enginy " + st.group(3)]
+        if vt:
+            stat += ["Punts de vida " + vt.group(1), "Capacitat " + vt.group(2),
+                     "Nivell " + vt.group(3)]
+        if stat:
+            out.append(" · ".join(stat))
+        # the rest (fitxaseccio / tret / equipfitxa / tirada) in source order
+        body = re.sub(r"\\(stats|vitals)\{.*?\}\{.*?\}\{.*?\}\s*", "", inner)
+        out.extend(self.convert_fragment(body))
+        return out
+
     def _find_end(self, lines, i, env):
         depth = 0
         for j in range(i, len(lines)):
@@ -354,7 +395,7 @@ class Conv:
                 parts.append(s2)
                 i += 1
             body = inline(" ".join(p for p in parts if p))
-            if env == "enumerate":
+            if env in ("enumerate", "equipfitxa"):
                 out.append(f"{pad}{n}. {body}")
             elif env == "trets":
                 out.append(f"{pad}- **{lbl} ·** {body}" if lbl else f"{pad}- {body}")
