@@ -47,15 +47,20 @@ def test_reglaseccio_binding():
 
 def test_veualta_reconstructs_numbered_label():
     out = blocks("\\begin{veualta}[4]\nText.\n\\end{veualta}")
-    assert out[0].splitlines()[0] == "> **💬 En veu alta ④**"
-    assert "> Text." in out[0]
+    # label, then a blank quote line, then the body paragraph
+    assert out[0] == "> **💬 En veu alta ④**\n>\n> Text."
+
+
+def test_veualta_separates_body_paragraphs():
+    out = blocks("\\begin{veualta}\nUn.\n\nDos.\n\\end{veualta}")[0]
+    assert out == "> **💬 En veu alta**\n>\n> Un.\n>\n> Dos."
 
 
 def test_apuntador_label_and_cita_has_none():
     ap = blocks("\\begin{apuntador}\nConsell.\n\\end{apuntador}")[0]
-    assert ap.splitlines()[0] == "> **L'apuntador**"
+    assert ap == "> **L'apuntador**\n>\n> Consell."
     ci = blocks("\\begin{cita}\nDiàleg.\n\\end{cita}")[0]
-    assert ci.splitlines()[0] == "> Diàleg."
+    assert ci == "> Diàleg."
 
 
 def test_planol_emits_ascii_asset():

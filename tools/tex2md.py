@@ -199,8 +199,10 @@ class Conv:
                 elif name == "apuntador":
                     label = "**L'apuntador**"
                 quote = ([label] if label else []) + body_blocks
-                out.append("\n".join("> " + l.replace("\n", "\n> ")
-                                     for l in quote))
+                # a blank "> " line between blocks keeps the label and each body
+                # paragraph separate when the Markdown is rendered
+                out.append("\n>\n".join("> " + b.replace("\n", "\n> ")
+                                        for b in quote))
                 i = j + 1
                 continue
 
