@@ -1,0 +1,98 @@
+# Arquitectura — línia de llibres Remenuts
+
+Document de disseny permanent: què és aquest sistema i per què. Per a l'estat
+d'execució (què queda per fer) mira el pla a `~/src/plans/`.
+
+## Objectiu
+
+Un sol codi font **LaTeX** com a única font de veritat, que deriva tres
+sortides des del mateix contingut:
+
+1. **PDF** de qualitat d'impressió (LuaLaTeX), fidel a la maqueta original.
+2. **Markdown** amb els diagrames en **art ASCII**.
+3. **ODF** (`.odt`), via pandoc a partir del Markdown generat.
+
+El model inverteix el pipeline anterior (Markdown → HTML → wkhtmltopdf): ara
+LaTeX és l'origen i Markdown/ODF en són derivats. Inspirat en `~/src/beb`.
+
+## Multi-document i variants
+
+Tres objectius de compilació que comparteixen `content/shared/`:
+
+| Llibre | Màster | Contingut |
+|---|---|---|
+| `remenuts` | `books/remenuts.tex` | El reglament base sol. |
+| `far-complet` | `books/far-complet.tex` | L'aventura sencera + reglament (Annex D). |
+| `far-compacte` | `books/far-compacte.tex` | «Per qui ja sap jugar»: sense ajudes al director novell, sense Annex A ni Annex D. |
+
+**Variants = contingut condicional.** L'exclusió de seccions senceres es fa al
+màster (la llista de `\input` del compacte és més curta). Les ajudes al director
+*incrustades* dins d'una secció que sí es manté s'embolcallen amb `\anovell{…}`
+(en línia) o l'entorn `ajudanovell` (bloc), que desapareixen amb l'opció de
+classe `[compacte]`.
+
+## Estructura del repositori
+
+```
+cls/        remenuts.cls · remenuts-tokens.tex · remenuts-callouts.sty · remenuts-planol.sty
+books/      un màster per llibre (títol, peu, i la seqüència de \input)
+content/
+  far/      fragments de l'aventura, un per secció, en ordre de lectura (NN-slug.tex)
+  shared/reglament/   el reglament (font única de remenuts i de l'Annex D)
+assets/planols/       els 4 diagrames, agermanats: <nom>.svg + <nom>.txt
+tools/      tex2md.py — el convertidor LaTeX → Markdown/ODF
+tests/      proves pytest del convertidor
+build/      sortides (git-ignored)
+```
+
+## Els plànols: agermanament SVG ↔ ASCII
+
+Cada diagrama de planta és una figura amb **dos actius agermanats** per un mateix
+`<nom>` a `assets/planols/`:
+
+- `<nom>.svg` — vector dibuixat a mà → **representació d'impressió**.
+- `<nom>.txt` — l'art ASCII original → **representació Markdown**.
+
+La macro `\planol{<nom>}` els lliga:
+
+- **PDF**: el build pre-converteix cada SVG a `build/planols/<nom>.pdf` amb
+  `rsvg-convert` (sense necessitar inkscape) i `\planol` l'inclou centrat.
+- **Markdown**: `tex2md.py` emet el bloc ``` amb `<nom>.txt`.
+
+Els 4 noms: `cuina-zenital`, `cuina-tall-lateral`, `aiguera-zenital`,
+`calaix-zenital`. Les **fitxes de personatge** (Annex B) són diferents: art ASCII
+que es manté en monoespai a *totes* les sortides (entorn `fitxa`, verbatim).
+
+## Requadres (callouts)
+
+Tres entorns `tcolorbox`, tots convertibles a blockquote de Markdown:
+
+- **`veualta[N]`** — llegir en veu alta: vora i etiqueta blaves + distintiu
+  numèric. (A la maqueta original sortien crema per un bug de CSS; aquí es
+  recupera el blau previst, que distingeix llegir-en-veu-alta de consell.)
+- **`apuntador`** — consell al director: crema, etiqueta «L'apuntador».
+- **`cita`** — cita/diàleg sense etiqueta: crema, com un blockquote normal.
+
+## Cadena de build i tipografia
+
+- Motor **LuaLaTeX** + `latexmk` (`latexmkrc`; sortides a `build/`, `cls/` i
+  `content/` a `TEXINPUTS`). Font **XCharter** (clon de Charter) al cos i les
+  capçaleres; **DejaVu Sans Mono** per l'ASCII. Els knobs (colors, mides, filets)
+  viuen a `cls/remenuts-tokens.tex` — canvia la maqueta AQUÍ.
+- Els números en cercle (①…) i els emoji (💬 🕐) de les referències creuades es
+  mantenen literals a la font (per al round-trip); el renderitzat d'impressió els
+  resol amb un *fallback* (`newunicodechar`: cercles via DejaVu Sans, emoji
+  ocults).
+
+## El convertidor i la xarxa de fidelitat
+
+`tex2md.py` és un parser dirigit del vocabulari-macro **controlat** (no LaTeX
+general): llegeix un màster, en segueix la llista de `\input` en ordre i emet
+Markdown; després pandoc en fa l'ODF. Com que controlem el joc de macros, un
+parser amb concordança de claus n'hi ha prou.
+
+**Comprovació de fidelitat (round-trip):** el Markdown generat es compara paraula
+a paraula amb l'export `.md` original. La v13 arriba a ~0,999 de similitud amb la
+v12; les diferències residuals són intencionades (número de versió, format de les
+llistes del reglament). Aquesta comparació és la que va detectar i permetre
+corregir els requadres mal classificats durant el port inicial.
