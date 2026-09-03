@@ -11,6 +11,10 @@
 
 \newif\ifrmntminuscul                 % true only under the minuscul class
 \providecommand{\rmntdisplayfont}{}   % Mystery Quest in the zine; no-op otherwise
+% \pnj{...} — a character/creature name, in blue so the narrator finds it fast
+% (bold blue in print; flattens to bold in Markdown, which has no colour). Shared
+% by every class that renders content.
+\newcommand{\pnj}[1]{\textbf{\textcolor{rmntBlau}{#1}}}
 % Edition year of the ruleset colophon: 2022 in the rules books; the adventure
 % masters override it to their own year.
 \providecommand{\rmntany}{2022}

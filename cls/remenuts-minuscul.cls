@@ -18,7 +18,8 @@
 % Mystery Quest is the display face for the title and the section headings.
 % Define it BEFORE loading remenuts-reglament (whose \providecommand then skips).
 \newfontfamily\rmntdisplayfont{MysteryQuest}[
-  Path = fonts/mystery-quest/, Extension = .ttf, UprightFont = *-Regular ]
+  Path = fonts/mystery-quest/, Extension = .ttf, UprightFont = *-Regular,
+  BoldFont = *-Regular, ItalicFont = *-Regular, BoldItalicFont = *-Regular ]
 
 % --- Colours, geometry, structure ------------------------------------------
 \RequirePackage{xcolor}

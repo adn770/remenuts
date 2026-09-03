@@ -35,8 +35,11 @@
 \setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
 % Mystery Quest, the display face for the title and section headings. Defined
 % here (before remenuts-reglament) so its \providecommand skips.
+% Mystery Quest ships only a Regular; map bold/italic to it so emphasis inside a
+% heading (e.g. Annex B's "(personatge del narrador)") renders without warnings.
 \newfontfamily\rmntdisplayfont{MysteryQuest}[
-  Path = fonts/mystery-quest/, Extension = .ttf, UprightFont = *-Regular ]
+  Path = fonts/mystery-quest/, Extension = .ttf, UprightFont = *-Regular,
+  BoldFont = *-Regular, ItalicFont = *-Regular, BoldItalicFont = *-Regular ]
 
 % Glyph fallbacks: XCharter lacks the circled cue-numbers and the decorative
 % emoji used in the "La nit condensada" cross-references. The source keeps the
@@ -139,10 +142,9 @@
 
 % --- Semantic inline markup (shared by PDF + the tex2md converter) ----------
 \newcommand{\terme}[1]{\textbf{#1}}   % bold lead-in / key term
-% \pnj{...} — a character/creature name, in blue so the narrator finds it fast
-% (bold blue in print; flattens to bold in Markdown, which has no colour).
-\newcommand{\pnj}[1]{\textbf{\textcolor{rmntBlau}{#1}}}
-% (emphasis uses plain \emph / \textbf so pandoc-style conversion is trivial)
+% (\pnj — a blue character name — lives in remenuts-reglament.sty so both the
+% adventure class and remenuts-minuscul share it. Emphasis uses plain \emph /
+% \textbf so pandoc-style conversion is trivial.)
 
 % --- Load the callout boxes and the planol figure macro --------------------
 \RequirePackage{remenuts-callouts}
