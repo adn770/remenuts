@@ -1,0 +1,19 @@
+% remenuts-minuscul.tex — the two-column zine edition of the ruleset, recreating
+% the original Google Docs one-sheet with the current (revised) text. Same shared
+% content as the plain `remenuts` book; only the presentation differs.
+% Build: `make remenuts-minuscul`.
+\documentclass{remenuts-minuscul}
+
+\begin{document}
+\rmnttitle{Remenuts, un joc de rol minúscul}{}
+
+% Prose rules flow across two balanced columns.
+\begin{multicols}{2}
+\input{shared/reglament/regles}
+\end{multicols}
+
+% The grid sections: each heading spans full width, then its own column count
+% (Trets 2, Equipament 3, Feristeles 5) via the graella / feristeles envs.
+\input{shared/reglament/taules}
+
+\end{document}

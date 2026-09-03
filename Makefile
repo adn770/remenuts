@@ -14,7 +14,10 @@ LATEXMK  := latexmk
 RSVG     := rsvg-convert
 PY       := python3
 
-BOOKS    := remenuts far-complet far-compacte
+# Books that derive Markdown/ODF (prose single source).
+DERIVED  := remenuts far-complet far-compacte
+# All print targets, incl. the two-column zine edition of the rules (PDF only).
+BOOKS    := $(DERIVED) remenuts-minuscul
 PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard assets/planols/*.svg))
 
 .PHONY: all md odf test planols clean realclean help $(BOOKS)
