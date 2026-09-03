@@ -114,6 +114,14 @@
 % Keep headings with the content that follows.
 \RequirePackage[document]{ragged2e}
 
+% Don't strand a heading near the bottom of a page: reserve a few lines after it,
+% else it (and the short section it opens) moves whole to the next page. Tune the
+% reserves here.
+\RequirePackage{etoolbox}
+\pretocmd{\section}{\needspace{6\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{5\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\needspace{4\baselineskip}}{}{}
+
 % --- Big-section variant: start on a fresh page ----------------------------
 % Semantic marker for the sections the sample opens on a new page (El problema,
 % La cuina, each Escena, the Annexos). Flattens to a plain h2 in Markdown.
