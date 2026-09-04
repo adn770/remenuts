@@ -254,6 +254,9 @@ def _render_block(doc, node):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
         if node.page_break_before:
             p.paragraph_format.page_break_before = True
+        # keep a heading glued to the text that follows so a section is never
+        # cut with its heading orphaned at the foot of a page
+        p.paragraph_format.keep_with_next = True
         _add_runs(p, node.runs)
     elif isinstance(node, Paragraph):
         _add_runs(doc.add_paragraph(), node.runs)
