@@ -61,40 +61,6 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
             paragraph.add_run().add_break(WD_BREAK.LINE)
 
 
-# --- direct box formatting (Google Docs drops style-based shading/borders) --
-# pPr children that follow pBdr/shd in the schema; new elements must be
-# inserted BEFORE these or Word/Google Docs silently drops them (e.g. shading
-# on an indented list item, whose w:ind would otherwise precede the w:shd).
-_PPR_AFTER = ("w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
-              "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE",
-              "w:autoSpaceDN", "w:bidi", "w:adjustRightInd", "w:snapToGrid",
-              "w:spacing", "w:ind", "w:contextualSpacing", "w:mirrorIndents",
-              "w:suppressOverlap", "w:jc", "w:textDirection", "w:textAlignment",
-              "w:textboxTightWrap", "w:outlineLvl", "w:divId", "w:cnfStyle",
-              "w:rPr", "w:sectPr", "w:pPrChange")
-
-
-def _direct_box(paragraph, fill, border):
-    """Apply the callout fill and left accent bar as DIRECT paragraph
-    formatting, so they survive Google Docs' .docx import. Insert the elements
-    in schema order (pBdr, then shd, before ind/spacing/etc.) or Google Docs
-    drops them on indented paragraphs."""
-    pPr = paragraph._p.get_or_add_pPr()
-    pBdr = OxmlElement("w:pBdr")
-    left = OxmlElement("w:left")
-    left.set(qn("w:val"), "single")
-    left.set(qn("w:sz"), "24")
-    left.set(qn("w:space"), "8")
-    left.set(qn("w:color"), border)
-    pBdr.append(left)
-    shd = OxmlElement("w:shd")
-    shd.set(qn("w:val"), "clear")
-    shd.set(qn("w:color"), "auto")
-    shd.set(qn("w:fill"), fill)
-    pPr.insert_element_before(pBdr, "w:shd", *_PPR_AFTER)
-    pPr.insert_element_before(shd, *_PPR_AFTER)
-
-
 # --- keep a block on one page without dragging the next block ---------------
 def _bind(paras):
     """Keep a block's paragraphs together on a page: glue each to the next
@@ -107,16 +73,14 @@ def _bind(paras):
 
 
 # --- lists (manual numbering so each list restarts and can sit in a box) ----
-def _render_list(doc, node, level=1, style=None, box=None, paras=None):
+def _render_list(doc, node, level=1, paras=None):
     sink = paras if paras is not None else []
     for n, item in enumerate(node.items, 1):
-        p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
+        p = doc.add_paragraph()
         p.paragraph_format.left_indent = Mm(5 * level)
         p.paragraph_format.first_line_indent = Mm(-4)
         p.paragraph_format.space_after = Mm(0.5)
         p.paragraph_format.keep_together = True   # an item never splits mid-item
-        if box:
-            _direct_box(p, *box)
         sink.append(p)
         if item.label:                      # trets: bold label then body
             p.add_run("• ")
@@ -128,10 +92,10 @@ def _render_list(doc, node, level=1, style=None, box=None, paras=None):
             if isinstance(b, Paragraph):
                 _add_runs(p, b.runs)
             elif isinstance(b, ListBlock):
-                _render_list(doc, b, level + 1, style, box, sink)
+                _render_list(doc, b, level + 1, sink)
     # Bind a SHORT standalone list whole (it jumps together with its heading);
     # a long list may break between items (normal, not a bad "cut") to avoid
-    # leaving a big gap. Callouts always bind the whole list via the caller.
+    # leaving a big gap.
     if paras is None and len(node.items) <= 4:
         _bind(sink)
 
@@ -222,33 +186,59 @@ def _callout_marker(node):
     return None, None
 
 
-def _render_in_style(doc, block, style, box, paras):
-    if isinstance(block, Paragraph):
-        p = doc.add_paragraph(style=style)
-        _add_runs(p, block.runs)
-        _direct_box(p, *box)
-        paras.append(p)
-    elif isinstance(block, ListBlock):
-        _render_list(doc, block, style=style, box=box, paras=paras)
-    else:
-        _render_block(doc, block)
+def _cell_box(cell, fill, border):
+    """Turn a table cell into a callout box: a solid fill and a left accent bar,
+    with a little inner padding. A cell fills continuously, unlike per-paragraph
+    shading which Google Docs breaks into bands with gaps between paragraphs."""
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    tcPr.append(shd)
+    borders = OxmlElement("w:tcBorders")
+    left = OxmlElement("w:left")
+    left.set(qn("w:val"), "single")
+    left.set(qn("w:sz"), "24")
+    left.set(qn("w:space"), "0")
+    left.set(qn("w:color"), border)
+    borders.append(left)
+    tcPr.append(borders)
+    mar = OxmlElement("w:tcMar")
+    for side, w in (("top", "80"), ("left", "140"), ("bottom", "80"),
+                    ("right", "120")):
+        el = OxmlElement("w:" + side)
+        el.set(qn("w:w"), w)
+        el.set(qn("w:type"), "dxa")
+        mar.append(el)
+    tcPr.append(mar)
 
 
 def _render_callout(doc, node):
-    style = CALLOUT_STYLE[node.kind]
-    box = CALLOUTS[node.kind]            # (fill, border)
-    paras = []
+    """A callout is a one-cell borderless table so the fill is one continuous
+    box (marker top-right, then the body)."""
+    fill, border = CALLOUTS[node.kind]
+    table = doc.add_table(rows=1, cols=1)
+    table.autofit = False
+    tbl_borders = OxmlElement("w:tblBorders")
+    for tag in ("top", "bottom", "left", "right", "insideV", "insideH"):
+        tbl_borders.append(_border(tag, "none", "auto"))
+    table._tbl.tblPr.append(tbl_borders)
+    for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
+        gc.set(qn("w:w"), str(int(_AVAIL[-1] * 567)))
+    cell = table.cell(0, 0)
+    cell.width = Cm(_AVAIL[-1])
+    _cell_box(cell, fill, border)
     marker, color = _callout_marker(node)
     if marker:
-        p = doc.add_paragraph(style=style)
+        p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        p.paragraph_format.space_after = Mm(0)
         p.add_run(marker).font.color.rgb = RGBColor.from_string(color)
-        _direct_box(p, *box)
-        paras.append(p)
-    for b in node.blocks:
-        _render_in_style(doc, b, style, box, paras)
-    _bind(paras)                          # box stays whole, does not drag on
+    _render_blocks(cell, node.blocks)
+    if not marker:                        # drop the empty leading paragraph
+        first = cell.paragraphs[0]
+        if not first.text and len(cell.paragraphs) > 1:
+            first._p.getparent().remove(first._p)
 
 
 # --- misc blocks -----------------------------------------------------------
@@ -329,11 +319,13 @@ def _render_columns(doc, node):
 
 # --- dispatch --------------------------------------------------------------
 def _render_blocks(doc, blocks):
+    prev = None
     for b in blocks:
-        _render_block(doc, b)
+        _render_block(doc, b, after_heading=isinstance(prev, Heading))
+        prev = b
 
 
-def _render_block(doc, node):
+def _render_block(doc, node, after_heading=False):
     if isinstance(node, Heading):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
         if node.page_break_before:
@@ -343,7 +335,12 @@ def _render_block(doc, node):
         p.paragraph_format.keep_with_next = True
         _add_runs(p, node.runs)
     elif isinstance(node, Paragraph):
-        _add_runs(doc.add_paragraph(), node.runs)
+        p = doc.add_paragraph()
+        _add_runs(p, node.runs)
+        if after_heading:
+            # a subsection whose body is a single paragraph (e.g. "La tirada")
+            # must not split from its heading: keep the lead paragraph whole
+            p.paragraph_format.keep_together = True
     elif isinstance(node, ListBlock):
         # glue the paragraph that introduces the list (and thus its heading) to
         # the list, so heading + intro + list jump together as one section
