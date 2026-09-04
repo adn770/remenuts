@@ -1,37 +1,39 @@
 """DOCX renderer for the document model (python-docx, no pandoc).
 
-Walks the model and applies the Remenuts theme (see theme.py): Crimson Text
-body, Mystery Quest blue headings, blue PNJ character names, the three callout
-boxes as shaded paragraphs with a left accent bar, floor plans as embedded PNG,
-and character-sheet ASCII in a monospace card. Aimed at a review document for
-Google Docs.
+Walks the model and applies the Remenuts theme (see theme.py): A4 page with the
+print margins, Crimson Text body, Mystery Quest blue headings, blue PNJ names,
+the three callout boxes as shaded left-bar paragraphs with the emoji marker in
+the top-right corner (as in print), booktabs-style tables with a blue header,
+floor plans as embedded PNG, and character-sheet ASCII in a monospace card.
+Aimed at a review document for Google Docs.
 """
 import os
 
 from docx import Document as DocxDocument
 from docx.enum.section import WD_SECTION
-from docx.enum.text import WD_BREAK
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm
+from docx.shared import Cm, Mm, RGBColor
 
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
     CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection,
 )
-from .theme import apply_theme, CALLOUT_STYLE, FITXA_STYLE
+from .theme import apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLANOLS_PNG = os.path.join(ROOT, "build", "planols")
 
 CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}
-
 HEADING_STYLE = {1: "Title", 2: "Heading 1", 3: "Heading 2", 4: "Heading 3"}
+TABLE_RULE = "BACCE7"   # ~30% tint of the title blue, matching the print rules
 
 
 # --- inline ----------------------------------------------------------------
-def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None):
+def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
+              color=None):
     for r in runs:
         if isinstance(r, Text):
             run = paragraph.add_run(r.text)
@@ -41,73 +43,104 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None):
                 run.italic = True
             if char_style:
                 run.style = char_style
+            if color:
+                run.font.color.rgb = RGBColor.from_string(color)
         elif isinstance(r, Bold):
-            _add_runs(paragraph, r.children, True, italic, char_style)
+            _add_runs(paragraph, r.children, True, italic, char_style, color)
         elif isinstance(r, Italic):
-            _add_runs(paragraph, r.children, bold, True, char_style)
+            _add_runs(paragraph, r.children, bold, True, char_style, color)
         elif isinstance(r, Styled):
-            _add_runs(paragraph, r.children, bold, italic, "PNJ")
+            _add_runs(paragraph, r.children, bold, italic, "PNJ", color)
         elif isinstance(r, LineBreak):
             paragraph.add_run().add_break(WD_BREAK.LINE)
 
 
-def _callout_label(node):
-    if node.kind == "veualta":
-        tag = "💬 En veu alta"
-        if node.number:
-            tag += " " + CIRCLED[node.number]
-        return tag
-    if node.kind == "apuntador":
-        return "L'apuntador"
-    return None
-
-
-# --- blocks ----------------------------------------------------------------
-def _render_list(doc, node, level=1):
-    base = "List Number" if node.ordered else "List Bullet"
-    style = base if level == 1 else f"{base} {level}"
-    if style not in doc.styles:
-        style = base
-    for item in node.items:
-        p = doc.add_paragraph(style=style)
-        if item.label:
-            r = p.add_run(item.label + " ·")
-            r.bold = True
+# --- lists (manual numbering so each list restarts and can sit in a box) ----
+def _render_list(doc, node, level=1, style=None):
+    for n, item in enumerate(node.items, 1):
+        p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
+        p.paragraph_format.left_indent = Mm(5 * level)
+        p.paragraph_format.first_line_indent = Mm(-4)
+        p.paragraph_format.space_after = Mm(0.5)
+        if item.label:                      # trets: bold label then body
+            p.add_run("• ")
+            p.add_run(item.label + " ·").bold = True
             p.add_run(" ")
+        else:
+            p.add_run(f"{n}. " if node.ordered else "• ")
         for b in item.blocks:
             if isinstance(b, Paragraph):
                 _add_runs(p, b.runs)
             elif isinstance(b, ListBlock):
-                _render_list(doc, b, level + 1)
+                _render_list(doc, b, level + 1, style)
+
+
+# --- tables (booktabs: horizontal rules only, blue header) -----------------
+def _border(tag, val, color, sz="6"):
+    el = OxmlElement("w:" + tag)
+    el.set(qn("w:val"), val)
+    el.set(qn("w:sz"), sz)
+    el.set(qn("w:space"), "0")
+    el.set(qn("w:color"), color)
+    return el
+
+
+def _style_table(table):
+    borders = OxmlElement("w:tblBorders")
+    for tag in ("top", "bottom"):
+        borders.append(_border(tag, "single", TABLE_RULE))
+    for tag in ("left", "right", "insideV", "insideH"):
+        borders.append(_border(tag, "none", "auto"))
+    table._tbl.tblPr.append(borders)
+    for cell in table.rows[0].cells:          # the midrule under the header
+        tcb = OxmlElement("w:tcBorders")
+        tcb.append(_border("bottom", "single", TABLE_RULE))
+        cell._tc.get_or_add_tcPr().append(tcb)
 
 
 def _render_table(doc, node):
     ncol = max(len(r) for r in node.rows)
     table = doc.add_table(rows=len(node.rows), cols=ncol)
-    if "Table Grid" in doc.styles:
-        table.style = "Table Grid"
+    _style_table(table)
     for ri, row in enumerate(node.rows):
         for ci in range(ncol):
-            cell = table.cell(ri, ci)
-            para = cell.paragraphs[0]
             if ci < len(row):
-                _add_runs(para, row[ci], bold=(ri == 0))
+                _add_runs(table.cell(ri, ci).paragraphs[0], row[ci],
+                          bold=(ri == 0), color=BLAU if ri == 0 else None)
+
+
+# --- callouts (shaded left-bar box, emoji marker top-right) ----------------
+def _callout_marker(node):
+    if node.kind == "veualta":
+        m = "💬" + (CIRCLED[node.number] if node.number else "")
+        return m, CALLOUTS["veualta"][1]
+    if node.kind == "apuntador":
+        return "💡", CALLOUTS["apuntador"][1]
+    return None, None
+
+
+def _render_in_style(doc, block, style):
+    if isinstance(block, Paragraph):
+        _add_runs(doc.add_paragraph(style=style), block.runs)
+    elif isinstance(block, ListBlock):
+        _render_list(doc, block, style=style)
+    else:
+        _render_block(doc, block)
 
 
 def _render_callout(doc, node):
     style = CALLOUT_STYLE[node.kind]
-    label = _callout_label(node)
-    if label:
+    marker, color = _callout_marker(node)
+    if marker:
         p = doc.add_paragraph(style=style)
-        p.add_run(label).bold = True
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        p.paragraph_format.space_after = Mm(0)
+        p.add_run(marker).font.color.rgb = RGBColor.from_string(color)
     for b in node.blocks:
-        if isinstance(b, Paragraph):
-            p = doc.add_paragraph(style=style)
-            _add_runs(p, b.runs)
-        else:
-            _render_block(doc, b)
+        _render_in_style(doc, b, style)
 
 
+# --- misc blocks -----------------------------------------------------------
 def _render_code(doc, text):
     style = FITXA_STYLE if FITXA_STYLE in doc.styles else "Normal"
     p = doc.add_paragraph(style=style)
@@ -125,6 +158,26 @@ def _render_planol(doc, name):
         doc.add_paragraph("[plànol: %s]" % name)
 
 
+def _set_cols(section, num):
+    sectPr = section._sectPr
+    cols = sectPr.find(qn("w:cols"))
+    if cols is None:
+        cols = OxmlElement("w:cols")
+        sectPr.append(cols)
+    cols.set(qn("w:num"), str(num))
+    cols.set(qn("w:space"), "360")
+
+
+def _render_column_section(doc, node):
+    doc.add_section(WD_SECTION.CONTINUOUS)
+    _set_cols(doc.sections[-1], node.ncols)
+    for b in node.blocks:
+        _render_block(doc, b)
+    doc.add_section(WD_SECTION.CONTINUOUS)
+    _set_cols(doc.sections[-1], 1)
+
+
+# --- dispatch --------------------------------------------------------------
 def _render_block(doc, node):
     if isinstance(node, Heading):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
@@ -153,30 +206,18 @@ def _render_block(doc, node):
         _render_column_section(doc, node)
 
 
-def _set_cols(section, num):
-    sectPr = section._sectPr
-    cols = sectPr.find(qn("w:cols"))
-    if cols is None:
-        cols = OxmlElement("w:cols")
-        sectPr.append(cols)
-    cols.set(qn("w:num"), str(num))
-    cols.set(qn("w:space"), "360")   # ~0.25in gutter
-
-
-def _render_column_section(doc, node):
-    """Typeset the inner blocks in N newspaper columns, bracketed by continuous
-    section breaks so the surrounding text stays single-column."""
-    doc.add_section(WD_SECTION.CONTINUOUS)
-    _set_cols(doc.sections[-1], node.ncols)
-    for b in node.blocks:
-        _render_block(doc, b)
-    doc.add_section(WD_SECTION.CONTINUOUS)
-    _set_cols(doc.sections[-1], 1)
+def _setup_page(doc):
+    """A4 with the print margins (cls/remenuts.cls geometry)."""
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Mm(210), Mm(297)
+    sec.top_margin, sec.bottom_margin = Mm(18), Mm(16)
+    sec.left_margin, sec.right_margin = Mm(17), Mm(17)
 
 
 def render_docx(document, out_path):
     doc = DocxDocument()
     apply_theme(doc)
+    _setup_page(doc)
     for block in document.blocks:
         _render_block(doc, block)
     doc.save(out_path)
