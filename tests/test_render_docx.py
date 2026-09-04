@@ -197,3 +197,11 @@ def test_zine_emphasis_is_blue():
     ]))
     run = doc.paragraphs[0].runs[0]
     assert run.italic and str(run.font.color.rgb) == BLAU
+
+
+def test_new_page_heading_has_no_space_above():
+    """A \\secciogran heading starts a fresh page; Google Docs does not suppress
+    the style's space_before there, so the renderer zeroes it to avoid a big gap
+    above the section title (and wasted page room)."""
+    doc = _render(Document([Heading(2, [Text("Annex D")], page_break_before=True)]))
+    assert doc.paragraphs[0].paragraph_format.space_before == Pt(0)

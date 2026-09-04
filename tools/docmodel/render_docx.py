@@ -487,6 +487,11 @@ def _render_block(doc, node, after_heading=False):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
         if node.page_break_before:
             p.paragraph_format.page_break_before = True
+            # a heading at the top of a fresh page needs no space above it;
+            # Word/LibreOffice suppress the style's space_before there but Google
+            # Docs does not, leaving a big gap above the section title (and
+            # wasting page-one room, e.g. Annex D)
+            p.paragraph_format.space_before = Pt(0)
         # keep a heading glued to the text that follows so a section is never
         # cut with its heading orphaned at the foot of a page
         p.paragraph_format.keep_with_next = True
