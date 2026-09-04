@@ -19,7 +19,7 @@ from docx.shared import Cm, Mm, Pt, RGBColor
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection,
+    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Columns,
 )
 from .naming import fitxa_slug
 from .theme import (apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU,
@@ -277,6 +277,33 @@ def _render_column_section(doc, node):
     _set_cols(doc.sections[-1], 1)
 
 
+def _render_cell(cell, blocks):
+    """Render blocks into a table cell, then drop the empty leading paragraph
+    python-docx inserts in a fresh cell."""
+    _render_blocks(cell, blocks)
+    first = cell.paragraphs[0]
+    if not first.text and len(cell.paragraphs) > 1:
+        first._p.getparent().remove(first._p)
+
+
+def _render_columns(doc, node):
+    """A fixed grid (side-by-side tables, the equipament grid): a borderless
+    table filled row-major."""
+    n = node.ncols
+    nrows = (len(node.cells) + n - 1) // n
+    table = doc.add_table(rows=nrows, cols=n)
+    table.autofit = False
+    borders = OxmlElement("w:tblBorders")
+    for tag in ("top", "bottom", "left", "right", "insideV", "insideH"):
+        borders.append(_border(tag, "none", "auto"))
+    table._tbl.tblPr.append(borders)
+    w = int(TEXT_WIDTH_CM * 567 / n)
+    for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
+        gc.set(qn("w:w"), str(w))
+    for idx, cell_blocks in enumerate(node.cells):
+        _render_cell(table.cell(idx // n, idx % n), cell_blocks)
+
+
 # --- dispatch --------------------------------------------------------------
 def _render_blocks(doc, blocks):
     """Render a sequence, tracking the previous node so a paragraph that leads a
@@ -327,6 +354,8 @@ def _render_block(doc, node, after_heading=False):
         doc.add_paragraph().add_run().add_break(WD_BREAK.COLUMN)
     elif isinstance(node, ColumnSection):
         _render_column_section(doc, node)
+    elif isinstance(node, Columns):
+        _render_columns(doc, node)
 
 
 def _setup_page(doc):

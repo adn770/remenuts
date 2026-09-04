@@ -40,7 +40,7 @@ sys.path.insert(0, ROOT)  # so `tools.docmodel` resolves when run as a script
 from tools.docmodel import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    ColumnBreak, ColumnSection, Document,
+    ColumnBreak, ColumnSection, Columns, Document,
 )
 from tools.docmodel.render_md import render_document
 
@@ -156,11 +156,11 @@ class Conv:
         # drop layout-only directives that carry a braced argument
         text = re.sub(r"\\needspace\*?\{[^}]*\}\s*", "", text)
         text = re.sub(r"\\setlength\{[^}]*\}\{[^}]*\}\s*", "", text)
-        # side-by-side and two-column layout are print-only: unwrap the wrappers
-        # so the inner blocks still parse (stacked), and drop the fillers.
-        text = re.sub(r"\\begin\{minipage\}(\[[^\]]*\])?\{[^}]*\}\s*", "", text)
-        text = re.sub(r"\\end\{minipage\}", "", text)
-        text = re.sub(r"\\(hfill|noindent)\b\s*", "", text)
+        # fillers are print-only; minipage/multicols/graella are handled as
+        # layout nodes in the loop below (side-by-side / multi-column grids).
+        # only horizontal space, so \end{minipage}\hfill<newline> does not merge
+        # onto the next \begin{minipage} line
+        text = re.sub(r"\\(hfill|noindent)\b[ \t]*", "", text)
         text = re.sub(r"\\hspace\*?\{[^}]*\}\s*", "", text)
         # split single-line callouts (\begin{env}[n]BODY\end{env}) onto their
         # own lines so the body parses as a block (the Annex C mini-boxes)
@@ -282,6 +282,22 @@ class Conv:
                 i += 1
                 continue
 
+            # side-by-side minipages -> a Columns grid (the Annex C table pair)
+            if st.startswith(r"\begin{minipage}"):
+                flush()
+                cells = []
+                while (i < len(lines) and strip_comment(lines[i]).strip()
+                       .startswith(r"\begin{minipage}")):
+                    j = self._find_end(lines, i, "minipage")
+                    cells.append(self.parse_fragment(
+                        "\n".join(lines[i + 1 : j]), reglaseccio))
+                    i = j + 1
+                    while (i < len(lines)
+                           and strip_comment(lines[i]).strip() == ""):
+                        i += 1
+                out.append(Columns(len(cells), cells))
+                continue
+
             # multi-column region: keep it as a ColumnSection (the Annex C
             # mini-boxes); the Markdown renderer stacks it, the DOCX columns it
             mc = re.match(r"\\begin\{multicols\}\{(\d+)\}", st)
@@ -302,11 +318,29 @@ class Conv:
                 i += 1
                 continue
 
-            # graella / equipament / colofo are transparent wrappers
-            mw = re.match(r"\\begin\{(graella|equipament|colofo)\}", st)
-            if mw:
+            # graella{N} -> a flowing N-column section (the zine trets grid)
+            mg = re.match(r"\\begin\{graella\}\{(\d+)\}", st)
+            if mg:
                 flush()
-                j = self._find_end(lines, i, mw.group(1))
+                j = self._find_end(lines, i, "graella")
+                inner = self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                            reglaseccio)
+                out.append(ColumnSection(int(mg.group(1)), inner))
+                i = j + 1
+                continue
+
+            # equipament -> a 3-column grid of the equip groups
+            if st.startswith(r"\begin{equipament}"):
+                flush()
+                j = self._find_end(lines, i, "equipament")
+                out.append(self._equipament("\n".join(lines[i + 1 : j])))
+                i = j + 1
+                continue
+
+            # colofo is a transparent wrapper
+            if st.startswith(r"\begin{colofo}"):
+                flush()
+                j = self._find_end(lines, i, "colofo")
                 out.extend(self.parse_fragment("\n".join(lines[i + 1 : j]),
                                                reglaseccio))
                 i = j + 1
@@ -322,14 +356,14 @@ class Conv:
                 i = j + 1
                 continue
 
-            # feristeles: collect every \feristela{name}{Dnn} into one line
+            # feristeles: one creature per line, flowing in 5 columns (zine)
             if st.startswith(r"\begin{feristeles}"):
                 flush()
                 j = self._find_end(lines, i, "feristeles")
                 inner = "\n".join(lines[i + 1 : j])
                 ent = re.findall(r"\\feristela\{([^}]*)\}\{([^}]*)\}", inner)
-                out.append(Paragraph(parse_inline(
-                    " · ".join(f"{a} {b}" for a, b in ent))))
+                cells = [Paragraph(parse_inline(f"{a} {b}")) for a, b in ent]
+                out.append(ColumnSection(5, cells))
                 i = j + 1
                 continue
 
@@ -409,6 +443,30 @@ class Conv:
         head = Bold(parse_inline(num) + [Text(" · ")] + parse_inline(titol)
                     + [Text(":")])
         return Paragraph([head, Text(" ")] + joined + [Text(".")])
+
+    def _equipament(self, text):
+        """The equip groups as a 3-column grid: each cell is a title plus a
+        numbered list of its items."""
+        cells, pos = [], 0
+        while True:
+            m = re.search(r"\\equipgrup\s*\{", text[pos:])
+            if not m:
+                break
+            p = pos + m.end() - 1
+            num, p = _group(text, p)
+            titol, p = _group(text, text.index("{", p))
+            body, pos = _group(text, text.index("{", p))
+            items, bp = [], 0
+            while True:
+                me = re.search(r"\\eq\{", body[bp:])
+                if not me:
+                    break
+                item, bp = _group(body, bp + me.end() - 1)
+                items.append(ListItem([Paragraph(parse_inline(item.strip()))]))
+            title = Paragraph([Bold(parse_inline(num) + [Text(" · ")]
+                                    + parse_inline(titol))])
+            cells.append([title, ListBlock(True, items)])
+        return Columns(3, cells)
 
     def _fitxa(self, name, inner):
         out = [Paragraph([Bold(parse_inline(name))])]

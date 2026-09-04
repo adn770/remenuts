@@ -126,5 +126,14 @@ class ColumnSection:
 
 
 @dataclass
+class Columns:
+    """A fixed grid laid out row-major in `ncols` columns: each cell is a list
+    of blocks. Used for side-by-side tables and the equipament grid; renders as
+    a borderless table in DOCX, and stacks its cells in Markdown."""
+    ncols: int
+    cells: List[List[object]]
+
+
+@dataclass
 class Document:
     blocks: List[object] = field(default_factory=list)

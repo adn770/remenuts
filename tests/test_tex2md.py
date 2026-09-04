@@ -213,12 +213,14 @@ def test_equipgrup_spanning_multiple_lines():
     assert blocks(src)[0] == "**2 · Vestits:** 1 casc · 2 escut · 3 abric."
 
 
-def test_feristeles_joined():
+def test_feristeles_flow_per_entry():
+    # zine: one creature per line, flowing in 5 columns; the Markdown unwraps
+    # the column section to one entry per block
     src = ("\\begin{feristeles}\n"
            "\\feristela{Aranya}{D6}\\feristela{Gat}{D28}\n"
            "\\feristela{Vespa}{D10}\n"
            "\\end{feristeles}")
-    assert blocks(src)[0] == "Aranya D6 · Gat D28 · Vespa D10"
+    assert blocks(src) == ["Aranya D6", "Gat D28", "Vespa D10"]
 
 
 def test_graella_is_transparent():
