@@ -14,7 +14,7 @@ PLANOLS = os.path.join(ROOT, "assets", "planols")
 CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}  # 1 -> ①
 
 from .model import (
-    Text, Bold, Italic, Styled,
+    Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
     CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection,
 )
@@ -33,6 +33,8 @@ def render_runs(runs):
         elif isinstance(r, Styled):
             # plain Markdown has no character styles: PNJ names flatten to bold
             out.append("**" + render_runs(r.children) + "**")
+        elif isinstance(r, LineBreak):
+            out.append("  \n")
         else:
             raise TypeError("not an inline run: %r" % (r,))
     return "".join(out)

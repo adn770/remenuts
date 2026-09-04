@@ -1,34 +1,31 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tex2md — derive Markdown (and, via pandoc, ODF/DOCX) from the LaTeX source.
+"""tex2md — the LaTeX frontend: parse the Remenuts books into the document model.
 
 The Remenuts books are authored ONCE as semantic LaTeX (content/*.tex, assembled
-by books/<name>.tex). This tool reads a book master, follows its \\input list in
-order, and converts the CONTROLLED macro vocabulary to Markdown:
+by books/<name>.tex). This module reads a book master, follows its \\input list
+in order, and parses the CONTROLLED macro vocabulary into the format-agnostic
+model in tools/docmodel. Renderers (Markdown here, DOCX/ODF alongside) walk that
+model; there is no format-specific logic in the parse.
 
-    \\section / \\secciogran      -> ##          (h2)
-    \\subsection                 -> ###
-    \\subsubsection              -> ####
-    \\reglaseccio                -> ## or ###    (per master binding)
-    \\textbf{x} / \\emph{x}       -> **x** / *x*
-    veualta[N] / apuntador / cita-> block-quotes (labels reconstructed)
-    \\planol{name}               -> fenced ASCII block from assets/planols/name.txt
-    fitxa (Verbatim)            -> fenced code block (verbatim)
-    itemize / enumerate / trets  -> Markdown lists
-    tabular                     -> Markdown pipe table
+    \\section / \\secciogran      -> Heading(2)
+    \\subsection / \\subsubsection-> Heading(3) / Heading(4)
+    \\reglaseccio                -> Heading(2|3) per master binding
+    \\textbf / \\term             -> Bold ; \\emph / \\textit -> Italic
+    \\pnj{x}                     -> Styled("PNJ", x)
+    veualta[N] / apuntador / cita-> Callout
+    \\planol{name}               -> Planol(name)
+    fitxa / stats / vitals / tret-> character-sheet paragraphs and lists
+    itemize / enumerate / trets  -> ListBlock ; tabular -> Table
 
 The compact edition drops whole fragments at the MASTER level (its \\input list
 is shorter); inline \\anovell / ajudanovell are honoured here from the class
-option. ODF/DOCX are produced by handing the generated Markdown to pandoc.
-
-The DOCX target (format docx, Conv(rich=True)) is a styled review document for
-Google Docs: character names and callout boxes are emitted as pandoc
-custom-style spans/divs that build/reference.docx maps to the book look. The
-plain md/odf output is unchanged.
+option. The name tex2md is kept for continuity; it is now a frontend, and
+convert_book() renders the model to Markdown for the plain md/odf outputs.
 
 Usage:
     tex2md.py books/far-complet.tex --format md   [-o build/far-complet.md]
-    tex2md.py --all --format md|odf|docx
+    tex2md.py --all --format md|odf
 """
 
 import argparse
@@ -38,11 +35,16 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLANOLS = os.path.join(ROOT, "assets", "planols")
+sys.path.insert(0, ROOT)  # so `tools.docmodel` resolves when run as a script
+
+from tools.docmodel import (
+    Text, Bold, Italic, Styled, LineBreak,
+    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
+    Document,
+)
+from tools.docmodel.render_md import render_document
 
 BOOKS = ["far-complet", "far-compacte"]
-
-CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}  # 1 -> ①
 
 
 # --------------------------------------------------------------- inline ----
@@ -70,14 +72,15 @@ _SIMPLE = {
 }
 
 
-def inline(s, rich=False):
-    """Convert inline LaTeX markup in a run of text to Markdown.
+def parse_inline(s):
+    """Parse inline LaTeX markup into a list of model runs."""
+    runs, buf, i = [], [], 0
 
-    With rich=True (the DOCX pipeline), \\pnj{X} becomes a pandoc custom-style
-    span so the reference.docx can colour character names; otherwise it stays
-    bold, keeping the plain Markdown/ODF output unchanged.
-    """
-    out, i = [], 0
+    def flush():
+        if buf:
+            runs.append(Text("".join(buf)))
+            buf.clear()
+
     while i < len(s):
         c = s[i]
         if c == "\\":
@@ -85,34 +88,45 @@ def inline(s, rich=False):
             if m and i + m.end() < len(s) and s[i + m.end()] == "{":
                 cmd = m.group(1)
                 inner, nxt = _group(s, i + m.end())
-                if cmd == "pnj" and rich:
-                    out.append('[' + inline(inner, rich) + ']{custom-style="PNJ"}')
-                else:
-                    wrap = "**" if cmd in ("textbf", "term", "pnj") else "*"
-                    out.append(wrap + inline(inner, rich) + wrap)
+                flush()
+                child = parse_inline(inner)
+                if cmd in ("textbf", "term"):
+                    runs.append(Bold(child))
+                elif cmd == "pnj":
+                    runs.append(Styled("PNJ", child))
+                else:                                  # emph / textit / textsl
+                    runs.append(Italic(child))
                 i = nxt
                 continue
             for tok, rep in _SIMPLE.items():
                 if s.startswith(tok, i):
-                    out.append(rep)
+                    buf.append(rep)
                     i += len(tok)
                     break
             else:
-                if s.startswith(r"\\", i):        # explicit line break
-                    out.append("  \n")
+                if s.startswith(r"\\", i):             # explicit line break
+                    flush()
+                    runs.append(LineBreak())
                     i += 2
-                else:                              # unknown control word: drop it
+                else:                                  # unknown control word
                     m2 = re.match(r"\\[a-zA-Z]+\s*", s[i:])
                     i += m2.end() if m2 else 1
         elif c == "~":
-            out.append(" ")
+            buf.append(" ")
             i += 1
         elif c == "{" or c == "}":
             i += 1
         else:
-            out.append(c)
+            buf.append(c)
             i += 1
-    return "".join(out)
+    flush()
+    return runs
+
+
+def inline(s):
+    """Back-compat helper: parse inline markup and render it to Markdown."""
+    from tools.docmodel.render_md import render_runs
+    return render_runs(parse_inline(s))
 
 
 def strip_comment(line):
@@ -127,37 +141,25 @@ def strip_comment(line):
 
 
 # --------------------------------------------------------------- blocks ----
+_HLEVEL = {"secciogran": 2, "section": 2, "subsection": 3, "subsubsection": 4}
+
+
 class Conv:
-    def __init__(self, compacte=False, year="2022", rich=False):
+    def __init__(self, compacte=False, year="2022"):
         self.compacte = compacte
         self.year = year
-        self.rich = rich
 
-    def _in(self, s):
-        """inline() bound to this converter's rich flag."""
-        return inline(s, self.rich)
-
-    def planol(self, name):
-        if self.rich:
-            # the DOCX embeds the vector floor plan rendered to PNG (Makefile
-            # rule build/planols/%.png); pandoc --resource-path=ROOT resolves it
-            return "![](build/planols/%s.png)" % name
-        path = os.path.join(PLANOLS, name + ".txt")
-        art = open(path, encoding="utf-8").read().rstrip("\n")
-        return "```\n" + art + "\n```"
-
-    def convert_fragment(self, text, reglaseccio="##"):
-        """Convert one fragment's body text to a list of Markdown blocks."""
+    def parse_fragment(self, text, reglaseccio="##"):
+        """Parse one fragment's body text into a list of model block nodes."""
+        reglvl = len(reglaseccio)
         text = text.replace(r"\rmntany", self.year)
         # drop layout-only directives that carry a braced argument
         text = re.sub(r"\\needspace\*?\{[^}]*\}\s*", "", text)
         text = re.sub(r"\\setlength\{[^}]*\}\{[^}]*\}\s*", "", text)
-        # side-by-side layout is print-only: unwrap the minipages so the tables
-        # inside still convert (stacked in Markdown), and drop the fillers.
+        # side-by-side and two-column layout are print-only: unwrap the wrappers
+        # so the inner blocks still parse (stacked), and drop the fillers.
         text = re.sub(r"\\begin\{minipage\}(\[[^\]]*\])?\{[^}]*\}\s*", "", text)
         text = re.sub(r"\\end\{minipage\}", "", text)
-        # the two-column annex layout is print-only: unwrap it so the inner
-        # blocks still convert (stacked), with no wrapper leftovers.
         text = re.sub(r"\\begin\{multicols\}\{[^}]*\}\s*", "", text)
         text = re.sub(r"\\end\{multicols\}", "", text)
         text = re.sub(r"\\(hfill|noindent)\b\s*", "", text)
@@ -170,12 +172,11 @@ class Conv:
             if buf:
                 para = " ".join(x.strip() for x in buf if x.strip())
                 if para:
-                    out.append(self._in(para))
+                    out.append(Paragraph(parse_inline(para)))
                 buf.clear()
 
         while i < len(lines):
-            raw = lines[i]
-            line = strip_comment(raw)
+            line = strip_comment(lines[i])
             st = line.strip()
 
             if st == "":
@@ -189,9 +190,8 @@ class Conv:
             if m:
                 flush()
                 inner, _ = _group(st, m.end() - 1)
-                lvl = {"secciogran": "##", "section": "##", "subsection": "###",
-                       "subsubsection": "####", "reglaseccio": reglaseccio}[m.group(1)]
-                out.append(lvl + " " + self._in(inner))
+                lvl = reglvl if m.group(1) == "reglaseccio" else _HLEVEL[m.group(1)]
+                out.append(Heading(lvl, parse_inline(inner)))
                 i += 1
                 continue
 
@@ -199,11 +199,9 @@ class Conv:
             mi = re.match(r"\\input\{([^}]+)\}", st)
             if mi:
                 flush()
-                frag = os.path.join(ROOT, "content", mi.group(1) + ".tex")
-                if not os.path.exists(frag):
-                    frag = os.path.join(ROOT, mi.group(1) + ".tex")
-                out.extend(self.convert_fragment(
-                    open(frag, encoding="utf-8").read(), reglaseccio))
+                out.extend(self.parse_fragment(
+                    open(self._frag(mi.group(1)), encoding="utf-8").read(),
+                    reglaseccio))
                 i += 1
                 continue
 
@@ -211,51 +209,32 @@ class Conv:
             if st.startswith(r"\begin{ajudanovell}"):
                 j = self._find_end(lines, i, "ajudanovell")
                 if not self.compacte:
-                    inner = "\n".join(lines[i + 1 : j])
-                    out.extend(self.convert_fragment(inner, reglaseccio))
+                    out.extend(self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                                   reglaseccio))
                 i = j + 1
                 continue
 
             # callout environments
-            env = re.match(r"\\begin\{(veualta|veualtamini|apuntador|cita)\}(?:\[(\d+)\])?", st)
+            env = re.match(r"\\begin\{(veualta|veualtamini|apuntador|cita)\}"
+                           r"(?:\[(\d+)\])?", st)
             if env:
                 flush()
-                name = env.group(1)
-                num = env.group(2)
+                name, num = env.group(1), env.group(2)
                 j = self._find_end(lines, i, name)
-                body_blocks = self.convert_fragment("\n".join(lines[i + 1 : j]),
-                                                    reglaseccio)
-                label = None
-                if name in ("veualta", "veualtamini"):
-                    tag = "💬 En veu alta"
-                    if num:
-                        tag += " " + CIRCLED[int(num)]
-                    label = "**" + tag + "**"
-                elif name == "apuntador":
-                    label = "**L'apuntador**"
-                quote = ([label] if label else []) + body_blocks
-                if self.rich:
-                    # a pandoc fenced Div carries the reference.docx paragraph
-                    # style, turning the callout into a shaded, coloured box
-                    style = {"veualta": "VeuAlta", "veualtamini": "VeuAlta",
-                             "apuntador": "Apuntador", "cita": "Cita"}[name]
-                    out.append('::: {custom-style="' + style + '"}\n'
-                               + "\n\n".join(quote) + "\n:::")
-                else:
-                    # a blank "> " line between blocks keeps the label and each
-                    # body paragraph separate when the Markdown is rendered
-                    out.append("\n>\n".join("> " + b.replace("\n", "\n> ")
-                                            for b in quote))
+                blocks = self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                             reglaseccio)
+                kind = "veualta" if name in ("veualta", "veualtamini") else name
+                out.append(Callout(kind, blocks,
+                                   number=int(num) if num else None))
                 i = j + 1
                 continue
 
-            # character sheet card -> a clean Markdown block. An optional
-            # [heading] means the card owns its subsection (### in Markdown).
+            # character sheet card. An optional [heading] owns a subsection.
             mf = re.match(r"\\begin\{fitxa\}(?:\[(.*?)\])?\{(.*)\}", st)
             if mf:
                 flush()
                 if mf.group(1):
-                    out.append("### " + self._in(mf.group(1)))
+                    out.append(Heading(3, parse_inline(mf.group(1))))
                 j = self._find_end(lines, i, "fitxa")
                 out.extend(self._fitxa(mf.group(2), "\n".join(lines[i + 1 : j])))
                 i = j + 1
@@ -265,34 +244,27 @@ class Conv:
             ms = re.match(r"\\fitxaseccio\{([^}]*)\}", st)
             if ms:
                 flush()
-                out.append("**" + self._in(ms.group(1)) + "**")
+                out.append(Paragraph([Bold(parse_inline(ms.group(1)))]))
                 i += 1
                 continue
             mt = re.match(r"\\tret\{(.*?)\}\{(.*)\}", st)
             if mt:
                 flush()
-                out.append("- **" + self._in(mt.group(1)) + "** " + self._in(mt.group(2)))
+                out.append(Paragraph([Text("- "), Bold(parse_inline(mt.group(1))),
+                                      Text(" ")] + parse_inline(mt.group(2))))
                 i += 1
                 continue
             if st == r"\tirada":
                 flush()
-                out.append("*2d6 + característica + 1 per cada objecte, tret o aliat "
-                           "que hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt "
-                           "difícil*")
+                out.append(Paragraph([Italic([Text(
+                    "2d6 + característica + 1 per cada objecte, tret o aliat "
+                    "que hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt "
+                    "difícil")])]))
                 i += 1
                 continue
             if st == r"\fitxabuida":
                 flush()
-                out += ["**Fitxa en blanc**",
-                        "Nom: …",
-                        "Força … · Seny … · Enginy … · Punts de vida 10 · "
-                        "Capacitat 8 · Nivell 0",
-                        "**Tret característic:** …",
-                        "**Equipament:** 1. … · 2. … · 3. …",
-                        "*2d6 + característica + 1 per cada objecte, tret o aliat que "
-                        "hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil*",
-                        "*Reparteix 3 punts entre Força, Seny i Enginy. Tria un tret "
-                        "característic. Tria o inventa tres objectes.*"]
+                out.extend(self._fitxabuida())
                 i += 1
                 continue
 
@@ -300,7 +272,7 @@ class Conv:
             mp = re.match(r"\\planol\{([^}]+)\}", st)
             if mp:
                 flush()
-                out.append(self.planol(mp.group(1)))
+                out.append(Planol(mp.group(1)))
                 i += 1
                 continue
 
@@ -309,8 +281,8 @@ class Conv:
             if mw:
                 flush()
                 j = self._find_end(lines, i, mw.group(1))
-                out.extend(self.convert_fragment("\n".join(lines[i + 1 : j]),
-                                                 reglaseccio))
+                out.extend(self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                               reglaseccio))
                 i = j + 1
                 continue
 
@@ -318,9 +290,9 @@ class Conv:
             if st.startswith(r"\begin{exemple}"):
                 flush()
                 j = self._find_end(lines, i, "exemple")
-                out.append(reglaseccio + " Exemple")
-                out.extend(self.convert_fragment("\n".join(lines[i + 1 : j]),
-                                                 reglaseccio))
+                out.append(Heading(reglvl, [Text("Exemple")]))
+                out.extend(self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                               reglaseccio))
                 i = j + 1
                 continue
 
@@ -330,15 +302,16 @@ class Conv:
                 j = self._find_end(lines, i, "feristeles")
                 inner = "\n".join(lines[i + 1 : j])
                 ent = re.findall(r"\\feristela\{([^}]*)\}\{([^}]*)\}", inner)
-                out.append(self._in(" · ".join(f"{a} {b}" for a, b in ent)))
+                out.append(Paragraph(parse_inline(
+                    " · ".join(f"{a} {b}" for a, b in ent))))
                 i = j + 1
                 continue
 
             # equipament group: **N · Títol:** 1 a · 2 b · … .
             if st.startswith(r"\equipgrup"):
                 flush()
-                text, end = self._accumulate(lines, i)
-                out.append(self._equipgrup(text))
+                grup, end = self._accumulate(lines, i)
+                out.append(self._equipgrup(grup))
                 i = end + 1
                 continue
 
@@ -347,8 +320,7 @@ class Conv:
                 flush()
                 envn = re.match(r"\\begin\{(\w+)\}", st).group(1)
                 j = self._find_end(lines, i, envn)
-                out.append(self._list("\n".join(lines[i + 1 : j]), envn,
-                                      reglaseccio))
+                out.append(self._list("\n".join(lines[i + 1 : j]), envn))
                 i = j + 1
                 continue
 
@@ -356,12 +328,13 @@ class Conv:
             if re.search(r"\\begin\{tabular\}", st):
                 flush()
                 j = self._find_end(lines, i, "tabular")
-                out.append(self._table("\n".join(lines[i : j + 1])))
+                tbl = self._table("\n".join(lines[i : j + 1]))
+                if tbl is not None:
+                    out.append(tbl)
                 i = j + 1
                 continue
 
-            # grouping braces used for \let\reglaseccio ... \input (handled by
-            # the master walker) — ignore stray { } lines
+            # stray grouping braces (from \let\reglaseccio ... \input groups)
             if st in ("{", "}"):
                 i += 1
                 continue
@@ -371,6 +344,15 @@ class Conv:
 
         flush()
         return out
+
+    # keep the historical name: parse then render to Markdown blocks
+    def convert_fragment(self, text, reglaseccio="##"):
+        from tools.docmodel.render_md import render_blocks
+        return render_blocks(self.parse_fragment(text, reglaseccio))
+
+    def _frag(self, rel):
+        frag = os.path.join(ROOT, "content", rel + ".tex")
+        return frag if os.path.exists(frag) else os.path.join(ROOT, rel + ".tex")
 
     def _accumulate(self, lines, i):
         """Join lines from i until braces balance (one full macro call)."""
@@ -391,12 +373,19 @@ class Conv:
             if not m:
                 break
             item, pos = _group(body, pos + m.end() - 1)
-            items.append(self._in(item.strip()))
-        joined = " · ".join(f"{n} {it}" for n, it in enumerate(items, 1))
-        return f"**{self._in(num)} · {self._in(titol)}:** {joined}."
+            items.append(parse_inline(item.strip()))
+        joined = []
+        for n, it in enumerate(items, 1):
+            if n > 1:
+                joined.append(Text(" · "))
+            joined.append(Text(f"{n} "))
+            joined.extend(it)
+        head = Bold(parse_inline(num) + [Text(" · ")] + parse_inline(titol)
+                    + [Text(":")])
+        return Paragraph([head, Text(" ")] + joined + [Text(".")])
 
     def _fitxa(self, name, inner):
-        out = ["**" + self._in(name) + "**"]
+        out = [Paragraph([Bold(parse_inline(name))])]
         st = re.search(r"\\stats\{(.*?)\}\{(.*?)\}\{(.*?)\}", inner)
         vt = re.search(r"\\vitals\{(.*?)\}\{(.*?)\}\{(.*?)\}", inner)
         stat = []
@@ -407,11 +396,28 @@ class Conv:
             stat += ["Punts de vida " + vt.group(1), "Capacitat " + vt.group(2),
                      "Nivell " + vt.group(3)]
         if stat:
-            out.append(" · ".join(stat))
+            out.append(Paragraph([Text(" · ".join(stat))]))
         # the rest (fitxaseccio / tret / equipfitxa / tirada) in source order
         body = re.sub(r"\\(stats|vitals)\{.*?\}\{.*?\}\{.*?\}\s*", "", inner)
-        out.extend(self.convert_fragment(body))
+        out.extend(self.parse_fragment(body))
         return out
+
+    def _fitxabuida(self):
+        return [
+            Paragraph([Bold([Text("Fitxa en blanc")])]),
+            Paragraph([Text("Nom: …")]),
+            Paragraph([Text("Força … · Seny … · Enginy … · Punts de vida 10 · "
+                            "Capacitat 8 · Nivell 0")]),
+            Paragraph([Bold([Text("Tret característic:")]), Text(" …")]),
+            Paragraph([Bold([Text("Equipament:")]),
+                       Text(" 1. … · 2. … · 3. …")]),
+            Paragraph([Italic([Text(
+                "2d6 + característica + 1 per cada objecte, tret o aliat que "
+                "hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil")])]),
+            Paragraph([Italic([Text(
+                "Reparteix 3 punts entre Força, Seny i Enginy. Tria un tret "
+                "característic. Tria o inventa tres objectes.")])]),
+        ]
 
     def _find_end(self, lines, i, env):
         depth = 0
@@ -424,17 +430,16 @@ class Conv:
                     return j
         return len(lines) - 1
 
-    def _list(self, text, env, reglaseccio, indent=0):
-        """Convert one list body to Markdown, recursing into nested lists."""
+    def _list(self, text, env):
+        """Parse one list body into a ListBlock, recursing into nested lists."""
+        ordered = env in ("enumerate", "equipfitxa")
         lines = text.split("\n")
-        out, i, n = [], 0, 0
-        pad = "  " * indent
+        items, i = [], 0
         while i < len(lines):
             mi = re.match(r"\\item(?:\[([^\]]*)\])?\s*(.*)", lines[i].strip())
             if not mi:
                 i += 1
                 continue
-            n += 1
             lbl, rest = mi.group(1), mi.group(2)
             parts = [rest] if rest else []
             nested = []
@@ -447,20 +452,15 @@ class Conv:
                 if mb:
                     j = self._find_end(lines, i, mb.group(1))
                     nested.append(self._list("\n".join(lines[i + 1 : j]),
-                                             mb.group(1), reglaseccio, indent + 1))
+                                             mb.group(1)))
                     i = j + 1
                     continue
                 parts.append(s2)
                 i += 1
-            body = self._in(" ".join(p for p in parts if p))
-            if env in ("enumerate", "equipfitxa"):
-                out.append(f"{pad}{n}. {body}")
-            elif env == "trets":
-                out.append(f"{pad}- **{lbl} ·** {body}" if lbl else f"{pad}- {body}")
-            else:
-                out.append(f"{pad}- {body}")
-            out.extend(nested)
-        return "\n".join(out)
+            body = Paragraph(parse_inline(" ".join(p for p in parts if p)))
+            label = lbl if env == "trets" else None
+            items.append(ListItem([body] + nested, label=label))
+        return ListBlock(ordered, items)
 
     def _table(self, text):
         m = re.search(r"\\begin\{tabular\}\s*", text)
@@ -473,22 +473,13 @@ class Conv:
             chunk = chunk.strip()
             if not chunk:
                 continue
-            cells = [self._in(c.strip()) for c in chunk.split("&")]
-            rows.append(cells)
-        if not rows:
-            return ""
-        ncol = max(len(r) for r in rows)
-        rows = [r + [""] * (ncol - len(r)) for r in rows]
-        md = ["| " + " | ".join(rows[0]) + " |",
-              "|" + "|".join(["---"] * ncol) + "|"]
-        for r in rows[1:]:
-            md.append("| " + " | ".join(r) + " |")
-        return "\n".join(md)
+            rows.append([parse_inline(c.strip()) for c in chunk.split("&")])
+        return Table(rows) if rows else None
 
 
 # --------------------------------------------------------------- master ----
 def read_master(path):
-    """Return (compacte, title, subtitle, directives) from a book master.
+    """Return (compacte, title, subtitle, directives, year) from a book master.
 
     directives is an ordered list of ('input', relpath, reglaseccio) or
     ('section', level, title) or ('para', text)."""
@@ -507,8 +498,7 @@ def read_master(path):
     body = text[text.find(r"\begin{document}"):]
     directives, reglvl, zine_reglvl = [], "##", None
     for raw in body.split("\n"):
-        line = strip_comment(raw)
-        st = line.strip()
+        st = strip_comment(raw).strip()
         # \rmntzinemode (Annex D) nests the shared ruleset one level deeper for
         # every input that follows, until end of document; \let is the older
         # per-input binding kept for completeness.
@@ -524,7 +514,7 @@ def read_master(path):
         ms = re.match(r"\\(secciogran|section)\{", st)
         if ms and r"\rmnttitle" not in st:
             inner, _ = _group(st, ms.end() - 1)
-            directives.append(("section", "##", inner))
+            directives.append(("section", 2, inner))
             continue
         me = re.match(r"\\emph\{", st)
         if me:
@@ -532,26 +522,29 @@ def read_master(path):
     return compacte, title, subtitle, directives, year
 
 
-def convert_book(master_path, rich=False):
+def book_document(master_path):
+    """Parse a whole book master into a Document (the shared model)."""
     compacte, title, subtitle, directives, year = read_master(master_path)
-    conv = Conv(compacte=compacte, year=year, rich=rich)
+    conv = Conv(compacte=compacte, year=year)
     blocks = []
     if title:
-        blocks.append("# " + inline(title))
+        blocks.append(Heading(1, parse_inline(title)))
     if subtitle:
-        blocks.append(inline(subtitle))
+        blocks.append(Paragraph(parse_inline(subtitle)))
     for kind, a, b in directives:
         if kind == "input":
-            frag = os.path.join(ROOT, "content", a + ".tex")
-            if not os.path.exists(frag):
-                frag = os.path.join(ROOT, a + ".tex")
-            text = open(frag, encoding="utf-8").read()
-            blocks.extend(conv.convert_fragment(text, reglaseccio=b))
+            text = open(conv._frag(a), encoding="utf-8").read()
+            blocks.extend(conv.parse_fragment(text, reglaseccio=b))
         elif kind == "section":
-            blocks.append(a + " " + inline(b))  # a = level "##", b = title
+            blocks.append(Heading(a, parse_inline(b)))  # a = level (int)
         elif kind == "para":
-            blocks.append(inline(a))
-    return "\n\n".join(x for x in blocks if x.strip()) + "\n"
+            blocks.append(Paragraph(parse_inline(a)))
+    return Document(blocks)
+
+
+def convert_book(master_path):
+    """Render a whole book to plain Markdown (for the md/odf outputs)."""
+    return render_document(book_document(master_path))
 
 
 # ------------------------------------------------------------------ cli ----
@@ -559,7 +552,7 @@ def main():
     ap = argparse.ArgumentParser(description="Derive Markdown/ODF from LaTeX.")
     ap.add_argument("master", nargs="?", help="books/<name>.tex")
     ap.add_argument("--all", action="store_true", help="every book")
-    ap.add_argument("--format", choices=["md", "odf", "docx"], default="md")
+    ap.add_argument("--format", choices=["md", "odf"], default="md")
     ap.add_argument("-o", "--out", help="output path (single book)")
     args = ap.parse_args()
 
@@ -568,41 +561,22 @@ def main():
     outdir = os.path.join(ROOT, "build")
     os.makedirs(outdir, exist_ok=True)
 
-    ref = os.path.join(ROOT, "build", "reference.docx")
     for master in targets:
         name = os.path.splitext(os.path.basename(master))[0]
-        rich = args.format == "docx"
-        md = convert_book(master, rich=rich)
-
-        if args.format == "md":
-            md_path = args.out if (args.out and not args.all) else \
-                os.path.join(outdir, name + ".md")
-            with open(md_path, "w", encoding="utf-8") as f:
-                f.write(md)
-            print("wrote", md_path)
-            continue
-
-        # odf / docx: write the intermediate Markdown, then hand it to pandoc.
-        # docx keeps a SEPARATE rich intermediate so the clean build/<name>.md
-        # (plain Markdown/ODF) is never clobbered by the custom-style markup.
-        inter = os.path.join(outdir, name + (".docx.md" if rich else ".md"))
-        with open(inter, "w", encoding="utf-8") as f:
+        md = convert_book(master)
+        md_path = (args.out if (args.out and not args.all and args.format == "md")
+                   else os.path.join(outdir, name + ".md"))
+        with open(md_path, "w", encoding="utf-8") as f:
             f.write(md)
 
         if args.format == "odf":
-            out = args.out if (args.out and not args.all) else \
+            odt = args.out if (args.out and not args.all) else \
                 os.path.join(outdir, name + ".odt")
             subprocess.run(["pandoc", "-f", "markdown", "-t", "odt",
-                            "-o", out, inter], check=True)
-        else:  # docx
-            out = args.out if (args.out and not args.all) else \
-                os.path.join(outdir, name + ".docx")
-            cmd = ["pandoc", "-f", "markdown", "-t", "docx", "-o", out,
-                   inter, "--resource-path", ROOT]
-            if os.path.exists(ref):
-                cmd += ["--reference-doc", ref]
-            subprocess.run(cmd, check=True)
-        print("wrote", out)
+                            "-o", odt, md_path], check=True)
+            print("wrote", odt)
+        else:
+            print("wrote", md_path)
 
 
 if __name__ == "__main__":

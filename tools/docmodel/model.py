@@ -37,6 +37,12 @@ class Styled:
     children: List["object"]
 
 
+@dataclass
+class LineBreak:
+    """A hard line break inside a paragraph (LaTeX \\\\)."""
+    pass
+
+
 # --- block nodes -----------------------------------------------------------
 @dataclass
 class Heading:

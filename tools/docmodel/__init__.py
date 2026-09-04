@@ -6,13 +6,13 @@ small and driven by what the Remenuts books actually use; extend it when a real
 need appears, not before.
 """
 from .model import (
-    Text, Bold, Italic, Styled,
+    Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
     CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Document,
 )
 
 __all__ = [
-    "Text", "Bold", "Italic", "Styled",
+    "Text", "Bold", "Italic", "Styled", "LineBreak",
     "Heading", "Paragraph", "ListItem", "ListBlock", "Table", "Callout",
     "Planol", "CodeBlock", "Image", "PageBreak", "ColumnBreak",
     "ColumnSection", "Document",

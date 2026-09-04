@@ -8,8 +8,10 @@
 #   make remenuts-minuscul # the rules as a two-column zine (PDF only)
 #   make all               # every PDF
 #   make md / odf       # derived Markdown / ODF for every book
-#   make docx           # styled DOCX for Google Docs review (comments only)
 #   make test           # pytest suite (converter + layout)
+#
+# The DOCX review document is being rebuilt on our own document model (no
+# pandoc); the docx target returns with the direct renderer.
 
 LATEXMK  := latexmk
 RSVG     := rsvg-convert
@@ -26,7 +28,7 @@ PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard asset
 # PNG twins of the planols, embedded in the DOCX review document.
 PLANOLS_PNG := $(patsubst assets/planols/%.svg,build/planols/%.png,$(wildcard assets/planols/*.svg))
 
-.PHONY: all md odf docx test planols bootstrap brew-deps venv \
+.PHONY: all md odf test planols bootstrap brew-deps venv \
         clean realclean help $(BOOKS)
 
 all: $(BOOKS)                           ## build every book PDF
@@ -67,13 +69,6 @@ md: planols venv                        ## derive Markdown (ASCII planols) for e
 
 odf: md                                 ## derive ODF for every book (via pandoc)
 	$(VENV_PY) tools/tex2md.py --all --format odf
-
-build/reference.docx: tools/build_reference_docx.py $(REQS) | venv
-	@mkdir -p build
-	$(VENV_PY) tools/build_reference_docx.py $@
-
-docx: md $(PLANOLS_PNG) build/reference.docx  ## derive styled DOCX for review (pandoc + build/reference.docx)
-	$(VENV_PY) tools/tex2md.py --all --format docx
 
 # --- Tests ------------------------------------------------------------------
 venv: .venv/.install-stamp              ## create .venv and install Python deps
