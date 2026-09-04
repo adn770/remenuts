@@ -23,7 +23,7 @@ option. ODF/DOCX are produced by handing the generated Markdown to pandoc.
 
 The DOCX target (format docx, Conv(rich=True)) is a styled review document for
 Google Docs: character names and callout boxes are emitted as pandoc
-custom-style spans/divs that assets/reference.docx maps to the book look. The
+custom-style spans/divs that build/reference.docx maps to the book look. The
 plain md/odf output is unchanged.
 
 Usage:
@@ -568,7 +568,7 @@ def main():
     outdir = os.path.join(ROOT, "build")
     os.makedirs(outdir, exist_ok=True)
 
-    ref = os.path.join(ROOT, "assets", "reference.docx")
+    ref = os.path.join(ROOT, "build", "reference.docx")
     for master in targets:
         name = os.path.splitext(os.path.basename(master))[0]
         rich = args.format == "docx"

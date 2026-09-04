@@ -68,7 +68,11 @@ md: planols venv                        ## derive Markdown (ASCII planols) for e
 odf: md                                 ## derive ODF for every book (via pandoc)
 	$(VENV_PY) tools/tex2md.py --all --format odf
 
-docx: md $(PLANOLS_PNG)                  ## derive styled DOCX for review (pandoc + assets/reference.docx)
+build/reference.docx: tools/build_reference_docx.py $(REQS) | venv
+	@mkdir -p build
+	$(VENV_PY) tools/build_reference_docx.py $@
+
+docx: md $(PLANOLS_PNG) build/reference.docx  ## derive styled DOCX for review (pandoc + build/reference.docx)
 	$(VENV_PY) tools/tex2md.py --all --format docx
 
 # --- Tests ------------------------------------------------------------------
