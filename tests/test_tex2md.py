@@ -243,3 +243,46 @@ def test_ajudanovell_dropped_only_in_compacte():
     assert any("Ajuda novell." in b for b in full)
     assert not any("Ajuda novell." in b for b in comp)
     assert any("Després." in b for b in comp)
+
+
+# ------------------------------------------------------- docx rich mode ----
+# rich=True targets the DOCX pipeline: character names and callout boxes become
+# pandoc custom-style spans/divs that the reference.docx maps to the book look.
+# The plain (md/odf) output must stay exactly as before.
+def test_pnj_plain_stays_bold():
+    assert inline(r"En \pnj{Sàlvia} ho diu") == "En **Sàlvia** ho diu"
+
+
+def test_pnj_rich_is_custom_style_span():
+    assert (inline(r"En \pnj{Sàlvia} ho diu", rich=True)
+            == 'En [Sàlvia]{custom-style="PNJ"} ho diu')
+
+
+def test_pnj_rich_flows_through_prose():
+    assert (Conv(rich=True).convert_fragment(r"En \pnj{Cinto} arriba.")
+            == ['En [Cinto]{custom-style="PNJ"} arriba.'])
+
+
+def test_callouts_plain_stay_blockquotes():
+    ap = "\\begin{apuntador}\nRes d.\n\\end{apuntador}"
+    assert Conv().convert_fragment(ap) == ["> **L'apuntador**\n>\n> Res d."]
+
+
+def test_apuntador_rich_is_div():
+    ap = "\\begin{apuntador}\nRes d.\n\\end{apuntador}"
+    assert (Conv(rich=True).convert_fragment(ap)
+            == ['::: {custom-style="Apuntador"}\n'
+                "**L'apuntador**\n\nRes d.\n:::"])
+
+
+def test_veualta_rich_is_div_with_marker():
+    va = "\\begin{veualta}[2]\nTira els daus.\n\\end{veualta}"
+    assert (Conv(rich=True).convert_fragment(va)
+            == ['::: {custom-style="VeuAlta"}\n'
+                "**💬 En veu alta ②**\n\nTira els daus.\n:::"])
+
+
+def test_cita_rich_is_div_without_label():
+    c = "\\begin{cita}\nHola.\n\\end{cita}"
+    assert (Conv(rich=True).convert_fragment(c)
+            == ['::: {custom-style="Cita"}\nHola.\n:::'])

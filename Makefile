@@ -8,6 +8,7 @@
 #   make remenuts-minuscul # the rules as a two-column zine (PDF only)
 #   make all               # every PDF
 #   make md / odf       # derived Markdown / ODF for every book
+#   make docx           # styled DOCX for Google Docs review (comments only)
 #   make test           # pytest suite (converter + layout)
 
 LATEXMK  := latexmk
@@ -21,7 +22,7 @@ DERIVED  := far-complet far-compacte
 BOOKS    := $(DERIVED) remenuts-minuscul
 PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard assets/planols/*.svg))
 
-.PHONY: all md odf test planols clean realclean help $(BOOKS)
+.PHONY: all md odf docx test planols clean realclean help $(BOOKS)
 
 all: $(BOOKS)                           ## build every book PDF
 
@@ -44,6 +45,9 @@ md: planols                             ## derive Markdown (ASCII planols) for e
 
 odf: md                                 ## derive ODF for every book (via pandoc)
 	$(PY) tools/tex2md.py --all --format odf
+
+docx: md                                ## derive styled DOCX for review (pandoc + assets/reference.docx)
+	$(PY) tools/tex2md.py --all --format docx
 
 # --- Tests ------------------------------------------------------------------
 venv: .venv/bin/pytest                  ## create .venv and install pytest

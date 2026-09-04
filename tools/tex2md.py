@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tex2md — derive Markdown (and, via pandoc, ODF) from the LaTeX single source.
+"""tex2md — derive Markdown (and, via pandoc, ODF/DOCX) from the LaTeX source.
 
 The Remenuts books are authored ONCE as semantic LaTeX (content/*.tex, assembled
 by books/<name>.tex). This tool reads a book master, follows its \\input list in
@@ -19,11 +19,16 @@ order, and converts the CONTROLLED macro vocabulary to Markdown:
 
 The compact edition drops whole fragments at the MASTER level (its \\input list
 is shorter); inline \\anovell / ajudanovell are honoured here from the class
-option. ODF is produced by handing the generated Markdown to pandoc.
+option. ODF/DOCX are produced by handing the generated Markdown to pandoc.
+
+The DOCX target (format docx, Conv(rich=True)) is a styled review document for
+Google Docs: character names and callout boxes are emitted as pandoc
+custom-style spans/divs that assets/reference.docx maps to the book look. The
+plain md/odf output is unchanged.
 
 Usage:
     tex2md.py books/far-complet.tex --format md   [-o build/far-complet.md]
-    tex2md.py --all --format md|odf
+    tex2md.py --all --format md|odf|docx
 """
 
 import argparse
@@ -65,8 +70,13 @@ _SIMPLE = {
 }
 
 
-def inline(s):
-    """Convert inline LaTeX markup in a run of text to Markdown."""
+def inline(s, rich=False):
+    """Convert inline LaTeX markup in a run of text to Markdown.
+
+    With rich=True (the DOCX pipeline), \\pnj{X} becomes a pandoc custom-style
+    span so the reference.docx can colour character names; otherwise it stays
+    bold, keeping the plain Markdown/ODF output unchanged.
+    """
     out, i = [], 0
     while i < len(s):
         c = s[i]
@@ -75,8 +85,11 @@ def inline(s):
             if m and i + m.end() < len(s) and s[i + m.end()] == "{":
                 cmd = m.group(1)
                 inner, nxt = _group(s, i + m.end())
-                wrap = "**" if cmd in ("textbf", "term", "pnj") else "*"
-                out.append(wrap + inline(inner) + wrap)
+                if cmd == "pnj" and rich:
+                    out.append('[' + inline(inner, rich) + ']{custom-style="PNJ"}')
+                else:
+                    wrap = "**" if cmd in ("textbf", "term", "pnj") else "*"
+                    out.append(wrap + inline(inner, rich) + wrap)
                 i = nxt
                 continue
             for tok, rep in _SIMPLE.items():
@@ -115,9 +128,14 @@ def strip_comment(line):
 
 # --------------------------------------------------------------- blocks ----
 class Conv:
-    def __init__(self, compacte=False, year="2022"):
+    def __init__(self, compacte=False, year="2022", rich=False):
         self.compacte = compacte
         self.year = year
+        self.rich = rich
+
+    def _in(self, s):
+        """inline() bound to this converter's rich flag."""
+        return inline(s, self.rich)
 
     def planol(self, name):
         path = os.path.join(PLANOLS, name + ".txt")
@@ -148,7 +166,7 @@ class Conv:
             if buf:
                 para = " ".join(x.strip() for x in buf if x.strip())
                 if para:
-                    out.append(inline(para))
+                    out.append(self._in(para))
                 buf.clear()
 
         while i < len(lines):
@@ -169,7 +187,7 @@ class Conv:
                 inner, _ = _group(st, m.end() - 1)
                 lvl = {"secciogran": "##", "section": "##", "subsection": "###",
                        "subsubsection": "####", "reglaseccio": reglaseccio}[m.group(1)]
-                out.append(lvl + " " + inline(inner))
+                out.append(lvl + " " + self._in(inner))
                 i += 1
                 continue
 
@@ -212,10 +230,18 @@ class Conv:
                 elif name == "apuntador":
                     label = "**L'apuntador**"
                 quote = ([label] if label else []) + body_blocks
-                # a blank "> " line between blocks keeps the label and each body
-                # paragraph separate when the Markdown is rendered
-                out.append("\n>\n".join("> " + b.replace("\n", "\n> ")
-                                        for b in quote))
+                if self.rich:
+                    # a pandoc fenced Div carries the reference.docx paragraph
+                    # style, turning the callout into a shaded, coloured box
+                    style = {"veualta": "VeuAlta", "veualtamini": "VeuAlta",
+                             "apuntador": "Apuntador", "cita": "Cita"}[name]
+                    out.append('::: {custom-style="' + style + '"}\n'
+                               + "\n\n".join(quote) + "\n:::")
+                else:
+                    # a blank "> " line between blocks keeps the label and each
+                    # body paragraph separate when the Markdown is rendered
+                    out.append("\n>\n".join("> " + b.replace("\n", "\n> ")
+                                            for b in quote))
                 i = j + 1
                 continue
 
@@ -225,7 +251,7 @@ class Conv:
             if mf:
                 flush()
                 if mf.group(1):
-                    out.append("### " + inline(mf.group(1)))
+                    out.append("### " + self._in(mf.group(1)))
                 j = self._find_end(lines, i, "fitxa")
                 out.extend(self._fitxa(mf.group(2), "\n".join(lines[i + 1 : j])))
                 i = j + 1
@@ -235,13 +261,13 @@ class Conv:
             ms = re.match(r"\\fitxaseccio\{([^}]*)\}", st)
             if ms:
                 flush()
-                out.append("**" + inline(ms.group(1)) + "**")
+                out.append("**" + self._in(ms.group(1)) + "**")
                 i += 1
                 continue
             mt = re.match(r"\\tret\{(.*?)\}\{(.*)\}", st)
             if mt:
                 flush()
-                out.append("- **" + inline(mt.group(1)) + "** " + inline(mt.group(2)))
+                out.append("- **" + self._in(mt.group(1)) + "** " + self._in(mt.group(2)))
                 i += 1
                 continue
             if st == r"\tirada":
@@ -300,7 +326,7 @@ class Conv:
                 j = self._find_end(lines, i, "feristeles")
                 inner = "\n".join(lines[i + 1 : j])
                 ent = re.findall(r"\\feristela\{([^}]*)\}\{([^}]*)\}", inner)
-                out.append(inline(" · ".join(f"{a} {b}" for a, b in ent)))
+                out.append(self._in(" · ".join(f"{a} {b}" for a, b in ent)))
                 i = j + 1
                 continue
 
@@ -361,12 +387,12 @@ class Conv:
             if not m:
                 break
             item, pos = _group(body, pos + m.end() - 1)
-            items.append(inline(item.strip()))
+            items.append(self._in(item.strip()))
         joined = " · ".join(f"{n} {it}" for n, it in enumerate(items, 1))
-        return f"**{inline(num)} · {inline(titol)}:** {joined}."
+        return f"**{self._in(num)} · {self._in(titol)}:** {joined}."
 
     def _fitxa(self, name, inner):
-        out = ["**" + inline(name) + "**"]
+        out = ["**" + self._in(name) + "**"]
         st = re.search(r"\\stats\{(.*?)\}\{(.*?)\}\{(.*?)\}", inner)
         vt = re.search(r"\\vitals\{(.*?)\}\{(.*?)\}\{(.*?)\}", inner)
         stat = []
@@ -422,7 +448,7 @@ class Conv:
                     continue
                 parts.append(s2)
                 i += 1
-            body = inline(" ".join(p for p in parts if p))
+            body = self._in(" ".join(p for p in parts if p))
             if env in ("enumerate", "equipfitxa"):
                 out.append(f"{pad}{n}. {body}")
             elif env == "trets":
@@ -443,7 +469,7 @@ class Conv:
             chunk = chunk.strip()
             if not chunk:
                 continue
-            cells = [inline(c.strip()) for c in chunk.split("&")]
+            cells = [self._in(c.strip()) for c in chunk.split("&")]
             rows.append(cells)
         if not rows:
             return ""
@@ -502,9 +528,9 @@ def read_master(path):
     return compacte, title, subtitle, directives, year
 
 
-def convert_book(master_path):
+def convert_book(master_path, rich=False):
     compacte, title, subtitle, directives, year = read_master(master_path)
-    conv = Conv(compacte=compacte, year=year)
+    conv = Conv(compacte=compacte, year=year, rich=rich)
     blocks = []
     if title:
         blocks.append("# " + inline(title))
@@ -529,7 +555,7 @@ def main():
     ap = argparse.ArgumentParser(description="Derive Markdown/ODF from LaTeX.")
     ap.add_argument("master", nargs="?", help="books/<name>.tex")
     ap.add_argument("--all", action="store_true", help="every book")
-    ap.add_argument("--format", choices=["md", "odf"], default="md")
+    ap.add_argument("--format", choices=["md", "odf", "docx"], default="md")
     ap.add_argument("-o", "--out", help="output path (single book)")
     args = ap.parse_args()
 
@@ -538,25 +564,41 @@ def main():
     outdir = os.path.join(ROOT, "build")
     os.makedirs(outdir, exist_ok=True)
 
+    ref = os.path.join(ROOT, "assets", "reference.docx")
     for master in targets:
         name = os.path.splitext(os.path.basename(master))[0]
-        md = convert_book(master)
-        md_path = args.out if (args.out and not args.all) else \
-            os.path.join(outdir, name + ".md")
-        if args.format == "md" or args.format == "odf":
-            with open(md_path if args.format == "md" else
-                      os.path.join(outdir, name + ".md"),
-                      "w", encoding="utf-8") as f:
+        rich = args.format == "docx"
+        md = convert_book(master, rich=rich)
+
+        if args.format == "md":
+            md_path = args.out if (args.out and not args.all) else \
+                os.path.join(outdir, name + ".md")
+            with open(md_path, "w", encoding="utf-8") as f:
                 f.write(md)
+            print("wrote", md_path)
+            continue
+
+        # odf / docx: write the intermediate Markdown, then hand it to pandoc.
+        # docx keeps a SEPARATE rich intermediate so the clean build/<name>.md
+        # (plain Markdown/ODF) is never clobbered by the custom-style markup.
+        inter = os.path.join(outdir, name + (".docx.md" if rich else ".md"))
+        with open(inter, "w", encoding="utf-8") as f:
+            f.write(md)
+
         if args.format == "odf":
-            odt = args.out if (args.out and not args.all) else \
+            out = args.out if (args.out and not args.all) else \
                 os.path.join(outdir, name + ".odt")
             subprocess.run(["pandoc", "-f", "markdown", "-t", "odt",
-                            "-o", odt,
-                            os.path.join(outdir, name + ".md")], check=True)
-            print("wrote", odt)
-        else:
-            print("wrote", md_path)
+                            "-o", out, inter], check=True)
+        else:  # docx
+            out = args.out if (args.out and not args.all) else \
+                os.path.join(outdir, name + ".docx")
+            cmd = ["pandoc", "-f", "markdown", "-t", "docx", "-o", out,
+                   inter, "--resource-path", ROOT]
+            if os.path.exists(ref):
+                cmd += ["--reference-doc", ref]
+            subprocess.run(cmd, check=True)
+        print("wrote", out)
 
 
 if __name__ == "__main__":
