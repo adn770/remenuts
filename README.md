@@ -6,12 +6,12 @@ d'impressió, **Markdown** (amb els plànols en art ASCII) i **ODF**.
 
 ## Llibres
 
-- **`remenuts`** — el reglament base.
-- **`far-complet`** — l'aventura d'iniciació *El Far de la Cuina*, sencera.
+- **`far-complet`** — l'aventura d'iniciació *El Far de la Cuina*, sencera. Inclou
+  el reglament com a Annex D, presentat en edició «zine» de dues columnes.
 - **`far-compacte`** — la mateixa aventura, edició per a qui ja sap jugar (sense
   les ajudes al director novell, l'apèndix de creació de personatge ni el
   reglament afegit).
-- **`remenuts-minuscul`** — el reglament en edició «zine» de dues columnes
+- **`remenuts-minuscul`** — el reglament sol, en edició «zine» de dues columnes
   (Crimson Text + Mystery Quest, blau), que recrea la maqueta original amb el
   mateix contingut compartit. Només PDF.
 
@@ -30,8 +30,7 @@ Quest**, OFL, estan vendoritzades a `fonts/`), així que no cal instal·lar res.
 ```sh
 make far-complet       # PDF de l'aventura sencera  → build/far-complet.pdf
 make far-compacte      # PDF de l'edició compacta
-make remenuts          # PDF del reglament base
-make remenuts-minuscul # PDF del reglament en edició zine de dues columnes
+make remenuts-minuscul # PDF del reglament sol, en edició zine de dues columnes
 make all               # tots els PDF
 
 make md              # Markdown de tots els llibres (plànols en ASCII)

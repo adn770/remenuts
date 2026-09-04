@@ -21,10 +21,9 @@ Tres objectius de compilació que comparteixen `content/shared/`:
 
 | Llibre | Màster | Contingut |
 |---|---|---|
-| `remenuts` | `books/remenuts.tex` | El reglament base sol. |
-| `far-complet` | `books/far-complet.tex` | L'aventura sencera + reglament (Annex D). |
+| `far-complet` | `books/far-complet.tex` | L'aventura sencera + reglament (Annex D, en edició «zine» de dues columnes). |
 | `far-compacte` | `books/far-compacte.tex` | «Per qui ja sap jugar»: sense ajudes al director novell, sense Annex A ni Annex D. |
-| `remenuts-minuscul` | `books/remenuts-minuscul.tex` | El reglament en edició «zine» de dues columnes (recrea la maqueta original). Només PDF. |
+| `remenuts-minuscul` | `books/remenuts-minuscul.tex` | El reglament sol, en edició «zine» de dues columnes (recrea la maqueta original). Només PDF. |
 
 **Variants = contingut condicional.** L'exclusió de seccions senceres es fa al
 màster (la llista de `\input` del compacte és més curta). Les ajudes al director
@@ -39,7 +38,7 @@ cls/        remenuts.cls · remenuts-tokens.tex · remenuts-callouts.sty · reme
 books/      un màster per llibre (títol, peu, i la seqüència de \input)
 content/
   far/      fragments de l'aventura, un per secció, en ordre de lectura (NN-slug.tex)
-  shared/reglament/   el reglament (font única de remenuts i de l'Annex D)
+  shared/reglament/   el reglament (font única del minúscul i de l'Annex D)
 assets/planols/       els 4 diagrames, agermanats: <nom>.svg + <nom>.txt
 tools/      tex2md.py — el convertidor LaTeX → Markdown/ODF
 tests/      proves pytest del convertidor
@@ -74,25 +73,27 @@ Tres entorns `tcolorbox`, tots convertibles a blockquote de Markdown:
 - **`apuntador`** — consell al director: crema, etiqueta «L'apuntador».
 - **`cita`** — cita/diàleg sense etiqueta: crema, com un blockquote normal.
 
-## L'edició `remenuts-minuscul` (una font, dues renderitzacions)
+## L'edició «zine» del reglament (una font, dues renderitzacions)
 
 Recreació de la maqueta original de Google Docs (dues columnes, **Crimson Text**
-+ **Mystery Quest** en blau, graelles) amb el **mateix** contingut compartit que
-el llibre `remenuts` pla. La clau és que el reglament es partit en dos fragments
++ **Mystery Quest** en blau, graelles). El reglament és partit en dos fragments
 (`content/shared/reglament/regles.tex` prosa + `taules.tex` graelles;
-`reglament.tex` els inclou tots dos) i que les dades de Trets/Equipament/
-Feristeles usen **macros semàntiques** (`\equipgrup`, `\eq`, `feristela`,
-`graella{N}`, `exemple`) definides a `cls/remenuts-reglament.sty`. Cada macro
-té dues sortides, triades pel flag `\ifrmntminuscul`:
+`reglament.tex` els inclou tots dos) i les dades de Trets/Equipament/Feristeles
+usen **macros semàntiques** (`\equipgrup`, `\eq`, `feristela`, `graella{N}`,
+`exemple`) definides a `cls/remenuts-reglament.sty`. Cada macro té dues sortides,
+triades pel flag `\ifrmntminuscul`:
 
-- **pla** (remenuts.cls, per defecte) — prosa/llista, l'aspecte del manual;
-- **minúscul** (remenuts-minuscul.cls el posa a cert) — graelles multicolumna.
+- **pla** (per defecte) — prosa/llista, l'aspecte del manual;
+- **zine** (`\ifrmntminuscul` a cert) — graelles multicolumna.
 
-`remenuts-minuscul.cls` afegeix les fonts vendoritzades, el blau, les capçaleres
-centrades en Mystery Quest i tenyeix `\emph` de blau (recrea els accents inline
-sense marcar el contingut). El convertidor `tex2md.py` sempre emet la forma
-plana, de manera que Markdown/ODF no depenen d'aquesta edició. Les fonts OFL
-viuen a `fonts/` (Crimson Text, Mystery Quest); XCharter i DejaVu venen amb TeX.
+La presentació «zine» viu a `cls/remenuts-zine.sty`: `\rmntzinemode` activa les
+graelles, el cos més dens, el blau a `\emph`, les capçaleres centrades en Mystery
+Quest i la caixa d'Exemple. Es fa servir en dos llocs amb el **mateix** aspecte:
+`remenuts-minuscul.cls` el crida a nivell de classe (el reglament sol, en PDF), i
+l'Annex D de `far-complet` el crida dins d'un grup (perquè només afecti l'annex,
+en dues columnes). El convertidor `tex2md.py` sempre emet la forma plana, de
+manera que Markdown/ODF no depenen d'aquesta edició. Les fonts OFL viuen a
+`fonts/` (Crimson Text, Mystery Quest); XCharter i DejaVu venen amb TeX.
 
 ## Cadena de build i tipografia
 

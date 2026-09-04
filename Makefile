@@ -3,10 +3,10 @@
 # Single source of truth = LaTeX (content/*.tex). The print PDF is compiled with
 # LuaLaTeX; Markdown (with ASCII planols) and ODF are derived by tools/tex2md.py.
 #
-#   make far-complet    # full adventure PDF
-#   make far-compacte   # "already know the game" variant PDF
-#   make remenuts       # base rulebook PDF
-#   make all            # every PDF
+#   make far-complet       # full adventure PDF
+#   make far-compacte      # "already know the game" variant PDF
+#   make remenuts-minuscul # the rules as a two-column zine (PDF only)
+#   make all               # every PDF
 #   make md / odf       # derived Markdown / ODF for every book
 #   make test           # pytest suite (converter + layout)
 
@@ -15,7 +15,7 @@ RSVG     := rsvg-convert
 PY       := python3
 
 # Books that derive Markdown/ODF (prose single source).
-DERIVED  := remenuts far-complet far-compacte
+DERIVED  := far-complet far-compacte
 # All print targets, incl. the two-column zine edition of the rules (PDF only).
 BOOKS    := $(DERIVED) remenuts-minuscul
 PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard assets/planols/*.svg))

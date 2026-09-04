@@ -35,7 +35,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANOLS = os.path.join(ROOT, "assets", "planols")
 
-BOOKS = ["remenuts", "far-complet", "far-compacte"]
+BOOKS = ["far-complet", "far-compacte"]
 
 CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}  # 1 -> ①
 
@@ -461,15 +461,20 @@ def read_master(path):
             subtitle, _ = _group(text, nxt + m2.end() - 1)
 
     body = text[text.find(r"\begin{document}"):]
-    directives, reglvl = [], "##"
+    directives, reglvl, zine_reglvl = [], "##", None
     for raw in body.split("\n"):
         line = strip_comment(raw)
         st = line.strip()
+        # \rmntzinemode (Annex D) nests the shared ruleset one level deeper for
+        # every input that follows, until end of document; \let is the older
+        # per-input binding kept for completeness.
+        if r"\rmntzinemode" in st:
+            zine_reglvl = "###"
         if r"\let\reglaseccio\subsection" in st:
             reglvl = "###"
         mi = re.search(r"\\input\{([^}]+)\}", st)
         if mi:
-            directives.append(("input", mi.group(1), reglvl))
+            directives.append(("input", mi.group(1), zine_reglvl or reglvl))
             reglvl = "##"  # binding applies only to the grouped input
             continue
         ms = re.match(r"\\(secciogran|section)\{", st)

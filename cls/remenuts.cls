@@ -167,6 +167,7 @@
 \RequirePackage{remenuts-callouts}
 \RequirePackage{remenuts-planol}
 \RequirePackage{remenuts-reglament}
+\RequirePackage{remenuts-zine}   % \rmntzinemode + the Exemple box (Annex D)
 \RequirePackage{remenuts-fitxa}
 
 % Reserve space before a callout box so a short one doesn't strand its label at a

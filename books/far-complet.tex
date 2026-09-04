@@ -35,9 +35,13 @@
 \input{far/18-annex-b-fitxes}
 \input{far/19-annex-c-nit-condensada}
 
-% Annex D · El reglament — the shared ruleset, nested one level deeper here.
+% Annex D · El reglament — the shared ruleset, presented as the two-column zine
+% (far more legible than plain prose). \rmntzinemode is scoped to this group so
+% the rest of the adventure keeps its normal look.
 \secciogran{Annex D · El reglament: Remenuts, un joc de rol minúscul}
-{\let\reglaseccio\subsection \input{shared/reglament/reglament}}
+{\rmntzinemode
+ \begin{multicols}{2}\input{shared/reglament/regles}\end{multicols}
+ \input{shared/reglament/taules}}
 
 \bigskip
 \emph{Aventura per a \textbf{Remenuts}, de Josep "Jep" Torra (2026), CC BY-NC-SA 4.0.}

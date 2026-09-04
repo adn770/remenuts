@@ -26,20 +26,13 @@
 \input{remenuts-tokens.tex}
 \RequirePackage[a4paper,top=12mm,bottom=12mm,left=12mm,right=12mm]{geometry}
 \RequirePackage[most]{tcolorbox}
-\RequirePackage{array}
-\RequirePackage{colortbl}   % \arrayrulecolor for the blue table rules
-\RequirePackage{remenuts-reglament}
-\rmntminuscultrue
-
-% --- Body layout: dense, blue-accented -------------------------------------
-\renewcommand{\normalsize}{\fontsize{10}{12.6}\selectfont}
+% The shared two-column zine presentation (grids on, denser body, blue emphasis,
+% centred blue headings, the Exemple box).
+\RequirePackage{remenuts-zine}
+\rmntzinemode
 \AtBeginDocument{\normalsize\color{rmntInk}}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{1.1mm plus 0.3mm minus 0.3mm}
-\setlength{\columnsep}{5.5mm}
-% Emphasis becomes blue italic — recreates the original's blue inline accents
-% without marking up the shared content.
-\DeclareTextFontCommand{\emph}{\itshape\color{rmntBlau}}
+
+% --- Blue lists (Mystery Quest numerals) -----------------------------------
 % List markers in blue.
 \setlist{nosep,leftmargin=5.5mm,topsep=2pt}
 % List numbers use the Mystery Quest display face, in blue (as the original).
@@ -50,11 +43,7 @@
 \setlist[trets]{font=\color{rmntBlau}\rmntdisplayfont, style=sameline, labelsep=1.5mm,
   leftmargin=7mm, itemsep=1.4pt, topsep=2pt}
 
-% --- Headings: centred Mystery Quest, blue ---------------------------------
-\newcommand{\reglaseccio}[1]{%
-  \par\addvspace{1.3mm}%
-  {\centering\rmntdisplayfont\fontsize{13}{15}\selectfont\color{rmntBlau}#1\par}%
-  \nopagebreak\vspace{0.4mm}}
+% Headings (\reglaseccio) come from \rmntzinemode (remenuts-zine.sty).
 
 % Document title (full width, before the columns): a deeper blue than the
 % section headings, underlined by a full-width rule.
@@ -65,12 +54,6 @@
   {\color{rmntBlauTitol}\rule{\linewidth}{1pt}}\par
   \vspace{2mm}}
 
-% --- The Exemple box (blue tint) -------------------------------------------
-\newtcolorbox{rmntexemplebox}{%
-  breakable, enhanced,
-  colback=rmntExempleFons, colframe=rmntExempleVora,
-  boxrule=0.6pt, arc=1mm, boxsep=0pt,
-  left=3mm, right=3mm, top=2.5mm, bottom=2.5mm,
-  before skip=2mm, after skip=2mm }
+% The Exemple box (rmntexemplebox) comes from remenuts-zine.sty.
 
 \pagestyle{empty}

@@ -5,10 +5,11 @@ Repo instructions for Claude. Read this first. Everything is colocated here.
 ## What this is
 
 The **Remenuts** RPG book line, migrated to a **single LaTeX source of truth**
-that builds four targets — `remenuts` (base rulebook), `far-complet` and
-`far-compacte` (the *El Far de la Cuina* adventure, full and compact), and
-`remenuts-minuscul` (the rules as a two-column zine) — plus derived Markdown and
-ODF (the zine is print-only). Inspired by `~/src/beb`. Author: Josep "Jep" Torra.
+that builds three targets — `far-complet` and `far-compacte` (the *El Far de la
+Cuina* adventure, full and compact) and `remenuts-minuscul` (the rules as a
+two-column zine) — plus derived Markdown and ODF (the zine is print-only). The
+adventure carries the rules as Annex D in the same two-column zine presentation.
+Inspired by `~/src/beb`. Author: Josep "Jep" Torra.
 
 The original export lives OUTSIDE the repo at `~/src/remenuts/El_Far_de_la_Cuina_v12.md`
 (the conversion source and the fidelity ground truth) with its sample PDF.
@@ -41,9 +42,9 @@ The original export lives OUTSIDE the repo at `~/src/remenuts/El_Far_de_la_Cuina
   `cls/remenuts-tokens.tex` — all knobs. `remenuts-callouts.sty` — the three
   boxes. `remenuts-planol.sty` — `\planol`.
 - Heading map: `\secciogran` (new-page h2) / `\section` (h2) → `\subsection`
-  (h3) → `\subsubsection` (h4). The shared ruleset uses `\reglaseccio`, which
-  each master binds (`\section` in `remenuts`, `\subsection` under Annex D in
-  `far-complet`).
+  (h3) → `\subsubsection` (h4). The shared ruleset uses `\reglaseccio`; the zine
+  presentation (`\rmntzinemode`) binds it to a centred blue Mystery Quest
+  heading, in both the standalone zine and Annex D of `far-complet`.
 - **Profiles.** Whole-section exclusion is done in the master (the compact
   `\input` list is shorter). Inline novice aids use `\anovell{…}` / the
   `ajudanovell` environment (dropped by `[compacte]`).
@@ -55,10 +56,14 @@ reglament is split into `regles.tex` (prose) + `taules.tex` (grids); the
 Trets/Equipament/Feristeles data use semantic macros (`\equipgrup`, `\eq`,
 `feristela`, `graella{N}`, `exemple`) in `cls/remenuts-reglament.sty` that render
 plain prose/lists by default and multi-column grids when `\ifrmntminuscul` is
-true (set by `remenuts-minuscul.cls`). Keep BOTH renderings working, and add the
-plain form to `tex2md.py` for any new such macro. Vendored OFL fonts (Crimson
-Text, Mystery Quest) live in `fonts/` and load by Path — do NOT require them
-installed system-wide.
+true. The zine presentation is factored into `cls/remenuts-zine.sty`:
+`\rmntzinemode` flips on the grids, the denser body, the blue emphasis, the
+centred blue headings and the Exemple box. `remenuts-minuscul.cls` calls it at
+class level; Annex D of `far-complet` calls it inside a group, so the shared
+ruleset renders identically as a two-column zine in both. Keep BOTH renderings
+(plain + zine) working, and add the plain form to `tex2md.py` for any new such
+macro. Vendored OFL fonts (Crimson Text, Mystery Quest) live in `fonts/` and load
+by Path — do NOT require them installed system-wide.
 
 ## Planols (floor plans)
 
