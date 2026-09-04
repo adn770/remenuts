@@ -154,12 +154,27 @@ via `_compact_layout` (rough per-char widths, `_CH_BODY`/`_CH_HEAD`; retune thos
 if a cell wraps or a table is too loose). All four verified in LibreOffice,
 PENDING a Drive export.
 
-Recent commits (git log, newest first): print-styling round (ParSkip, mystic-blue
-headers/numbers, compact tables); drop the print-only column break; pin the
-callout box indent; callout one-cell tables; Columns row cantSplit; annex/footer
-fixes + Exemple box; box shading schema order; the multi-column grids + Columns
-node; fitxa cards (incl. blank) as images; two scenes to `\secciogran`; the
-frontend-on-model rewrite; bootstrap.
+An Annex C layout round (commit "docx: make Annex C fit two pages...") then got
+La nit condensada onto **two pages with the bestiola/difficulty tables on the
+first**: the veualtamini reprint now carries a **`compact` flag** on `Callout`
+(smaller body, tighter padding/lines, thinner bar, smaller marker via
+`_densify_box` / `COMPACT_PT`); boxes/tables inside a two-column section are
+sized to **one column** (`_render_column_section` pushes the column width on
+`_AVAIL`, else a full-width box overran the gutter and overlapped the neighbour);
+the empty paragraph python-docx appends after a nested-cell table is dropped when
+content follows (the difficulty-table modificadors gap); and the frontend strips
+`\medskip`/`\smallskip`/`\bigskip`/`\vspace` (stray empty paragraphs, one of
+which pushed the tables to the next page). Verified in LibreOffice, PENDING a
+Drive export.
+
+Recent commits (git log, newest first): Annex C two-page layout (compact
+veualtamini, one-column box sizing, cell-table blank-paragraph drop, vspace
+strip); print-styling round (ParSkip, mystic-blue headers/numbers, compact
+tables); drop the print-only column break; pin the callout box indent; callout
+one-cell tables; Columns row cantSplit; annex/footer fixes + Exemple box; box
+shading schema order; the multi-column grids + Columns node; fitxa cards (incl.
+blank) as images; two scenes to `\secciogran`; the frontend-on-model rewrite;
+bootstrap.
 
 ## OPEN ISSUES — start here
 
