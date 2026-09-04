@@ -134,6 +134,10 @@ class Conv:
         # inside still convert (stacked in Markdown), and drop the fillers.
         text = re.sub(r"\\begin\{minipage\}(\[[^\]]*\])?\{[^}]*\}\s*", "", text)
         text = re.sub(r"\\end\{minipage\}", "", text)
+        # the two-column annex layout is print-only: unwrap it so the inner
+        # blocks still convert (stacked), with no wrapper leftovers.
+        text = re.sub(r"\\begin\{multicols\}\{[^}]*\}\s*", "", text)
+        text = re.sub(r"\\end\{multicols\}", "", text)
         text = re.sub(r"\\(hfill|noindent)\b\s*", "", text)
         text = re.sub(r"\\hspace\*?\{[^}]*\}\s*", "", text)
         lines = text.split("\n")
@@ -191,7 +195,7 @@ class Conv:
                 continue
 
             # callout environments
-            env = re.match(r"\\begin\{(veualta|apuntador|cita)\}(?:\[(\d+)\])?", st)
+            env = re.match(r"\\begin\{(veualta|veualtamini|apuntador|cita)\}(?:\[(\d+)\])?", st)
             if env:
                 flush()
                 name = env.group(1)
@@ -200,7 +204,7 @@ class Conv:
                 body_blocks = self.convert_fragment("\n".join(lines[i + 1 : j]),
                                                     reglaseccio)
                 label = None
-                if name == "veualta":
+                if name in ("veualta", "veualtamini"):
                     tag = "💬 En veu alta"
                     if num:
                         tag += " " + CIRCLED[int(num)]

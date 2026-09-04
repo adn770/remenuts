@@ -65,13 +65,20 @@ que es manté en monoespai a *totes* les sortides (entorn `fitxa`, verbatim).
 
 ## Requadres (callouts)
 
-Tres entorns `tcolorbox`, tots convertibles a blockquote de Markdown:
+Quatre entorns `tcolorbox`, tots convertibles a blockquote de Markdown. En
+imprès es distingeixen pel color de la caixa i per un emoji a la cantonada
+superior dreta (no hi ha etiqueta de text); als derivats l'etiqueta viatja com a
+text (l'emoji no té equivalent en Markdown):
 
-- **`veualta[N]`** — llegir en veu alta: vora i etiqueta blaves + distintiu
-  numèric. (A la maqueta original sortien crema per un bug de CSS; aquí es
-  recupera el blau previst, que distingeix llegir-en-veu-alta de consell.)
-- **`apuntador`** — consell al director: crema, etiqueta «L'apuntador».
-- **`cita`** — cita/diàleg sense etiqueta: crema, com un blockquote normal.
+- **`veualta[N]`** — llegir en veu alta: caixa **blava**, marcada amb 💬 i el
+  número encerclat del quadre. (A la maqueta original sortien crema per un bug de
+  CSS; aquí es recupera el blau previst, que distingeix llegir-en-veu-alta de
+  consell.)
+- **`veualtamini[N]`** — la mateixa caixa compactada (cos petit, marges justs),
+  per reimprimir tots els quadres a dues columnes a l'Annex C.
+- **`apuntador`** — consell al director: caixa **teal**, marcada amb 💡.
+- **`cita`** — cita/diàleg sense marcador: caixa **verda**, com un blockquote
+  normal.
 
 ## L'edició «zine» del reglament (una font, dues renderitzacions)
 

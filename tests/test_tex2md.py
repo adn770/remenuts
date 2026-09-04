@@ -63,6 +63,27 @@ def test_apuntador_label_and_cita_has_none():
     assert ci == "> Diàleg."
 
 
+def test_veualtamini_same_label_as_veualta():
+    # The compact annex variant renders identically to veualta in Markdown: the
+    # print-only compactness has no textual counterpart.
+    out = blocks("\\begin{veualtamini}[3]\nText.\n\\end{veualtamini}")
+    assert out[0] == "> **💬 En veu alta ③**\n>\n> Text."
+
+
+def test_multicols_transparent():
+    # \begin{multicols}{N} is a print-only two-column layout; it must vanish in
+    # Markdown, leaving the inner blocks intact and no wrapper leftovers.
+    src = ("\\begin{multicols}{2}\n"
+           "\\begin{veualtamini}[1]\nUn.\n\\end{veualtamini}\n"
+           "\\begin{veualtamini}[2]\nDos.\n\\end{veualtamini}\n"
+           "\\end{multicols}")
+    out = blocks(src)
+    joined = "\n".join(out)
+    assert out[0] == "> **💬 En veu alta ①**\n>\n> Un."
+    assert out[1] == "> **💬 En veu alta ②**\n>\n> Dos."
+    assert "multicols" not in joined
+
+
 def test_planol_emits_ascii_asset():
     md = blocks(r"\planol{cuina-zenital}")[0]
     assert md.startswith("```") and md.endswith("```")

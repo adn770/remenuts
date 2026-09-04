@@ -3,8 +3,8 @@
 % Single LaTeX source of truth (inspired by BeB). Builds the print PDF with
 % LuaLaTeX; the Markdown/ODF derivations are produced by tools/tex2md.py from
 % the same content fragments. Look: Crimson Text body + Mystery Quest blue
-% display headings (shared with remenuts-minuscul), cream/blue callouts,
-% hand-drawn SVG planols.
+% display headings (shared with remenuts-minuscul), blue/teal/green callouts
+% marked by corner emoji, hand-drawn SVG planols.
 %
 % Class options:
 %   compacte   — build the "for players who already know the game" variant:
@@ -60,6 +60,7 @@
 \newunicodechar{⑨}{{\rmntsymbols ⑨}}\newunicodechar{⑩}{{\rmntsymbols ⑩}}
 \newunicodechar{⑪}{{\rmntsymbols ⑪}}\newunicodechar{⑫}{{\rmntsymbols ⑫}}
 \newunicodechar{💬}{{\rmntemoji 💬}}\newunicodechar{🕐}{{\rmntemoji 🕐}}
+\newunicodechar{💡}{{\rmntemoji 💡}}
 
 % --- Colours, geometry, structure ------------------------------------------
 \RequirePackage{xcolor}

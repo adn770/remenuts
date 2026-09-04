@@ -1,19 +1,36 @@
-% remenuts-callouts.sty — the two shaded aside boxes of the book.
+% remenuts-callouts.sty — the shaded aside boxes of the book.
 %
-%   veualta   — read-aloud text ("En veu alta"): blue border + cool fill, with
-%               a small-caps blue label. In the sample this is the box the
-%               narrator reads to the player verbatim.
-%   apuntador — director aside ("L'apuntador"): warm cream box, advice to the
-%               person running the game.
+%   veualta   — read-aloud text ("En veu alta"): blue border + fill. Marked by
+%               a 💬 emoji plus the cue's circled number in the top-right
+%               corner; the box the narrator reads to the player verbatim.
+%   veualtamini — the same box, compacted: smaller body and tight spacing, for
+%               the two-column reprint of every cue in Annex C.
+%   apuntador — director aside ("L'apuntador"): teal box, advice to the person
+%               running the game. Marked by a 💡 emoji in the top-right corner.
+%   cita      — plain quoted block (dialogue, epigraph): green box, no marker.
 %
-% Both flatten to a Markdown block-quote in the tex2md converter; the label
-% travels as the first bold line so the round trip is lossless.
+% Colours live in cls/remenuts-tokens.tex (veualta = blue, apuntador = teal,
+% cita = green). All flatten to a Markdown block-quote in the tex2md converter;
+% veualta/veualtamini/apuntador carry a textual label as the first bold line so
+% the round trip stays lossless (the print emoji has no Markdown counterpart).
 \ProvidesPackage{remenuts-callouts}[2026/09/03 Remenuts callout boxes]
 \RequirePackage[most]{tcolorbox}
 
+% The corner marker: the box's emoji, then the cue's circled number (if any),
+% in the accent colour. The circled digits and the emoji resolve to the
+% vendored Noto faces via \newunicodechar (see cls/remenuts.cls). Size is set at
+% the call site so the compact box can shrink it.
+\newcommand\rmntcirc[1]{\ifcase#1\or①\or②\or③\or④\or⑤\or⑥\or⑦\or⑧\or⑨%
+  \or⑩\or⑪\or⑫\fi}
+\newcommand\rmntveumarca[1]{%
+  \textcolor{rmntVeuAltaVora}{{\rmntemoji💬}%
+    \if\relax\detokenize{#1}\relax\else\,\rmntcirc{#1}\fi}}
+\newcommand\rmntapuntmarca{\textcolor{rmntApuntadorVora}{{\rmntemoji💡}}}
+
 % \begin{veualta}[N] ... \end{veualta}
 % Optional N is the read-aloud cue's sequence number (cross-referenced from
-% "La nit condensada"); rendered as a small blue badge after the label.
+% "La nit condensada"); rendered as the circled digit in the corner marker. The
+% top strip is widened to host the marker without touching the body text.
 \newtcolorbox{veualta}[1][]{%
   breakable,
   enhanced,
@@ -23,23 +40,36 @@
   leftrule=2.5pt,
   arc=0pt, outer arc=0pt,
   boxsep=0pt,
-  left=5mm, right=4mm, top=3mm, bottom=3mm,
+  left=5mm, right=4mm, top=5.6mm, bottom=2mm,
   before skip=4mm, after skip=5mm,
   fontupper=\fontsize{10.8}{16.2}\selectfont,
-  before upper={%
-    {\footnotesize\addfontfeatures{LetterSpace=12.0}%
-     \textcolor{rmntVeuAltaVora}{EN VEU ALTA}}%
-    \if\relax\detokenize{#1}\relax\else
-      \hspace{1.2mm}\raisebox{-0.2ex}{\tcbox[on line, size=fbox, boxsep=0.4mm,
-        left=0.9mm, right=0.9mm, top=0mm, bottom=0mm, arc=1mm,
-        colback=rmntVeuAltaVora, colframe=rmntVeuAltaVora]{%
-        \color{white}\scriptsize\bfseries #1}}%
-    \fi\par
-    \vspace{1.5mm}},
+  overlay unbroken and first={%
+    \node[anchor=north east, inner sep=0pt, outer sep=0pt]
+      at ([xshift=-3.5mm, yshift=-2.2mm]frame.north east)
+      {\small\rmntveumarca{#1}};},
 }
 
-% Plain quoted block (dialogue, epigraph): the default cream box WITHOUT a
-% label — matches an unmarked Markdown block-quote in the sample.
+% Compact reprint of a cue (Annex C, two columns): same colours and marker,
+% denser body and spacing. Not breakable so multicol keeps each box whole.
+\newtcolorbox{veualtamini}[1][]{%
+  enhanced,
+  colback=rmntVeuAltaFons,
+  colframe=rmntVeuAltaVora,
+  boxrule=0pt,
+  leftrule=2pt,
+  arc=0pt, outer arc=0pt,
+  boxsep=0pt,
+  left=3mm, right=2.5mm, top=4.4mm, bottom=1.8mm,
+  before skip=2.8mm, after skip=2.8mm,
+  fontupper=\fontsize{8.4}{10.4}\selectfont,
+  overlay={%
+    \node[anchor=north east, inner sep=0pt, outer sep=0pt]
+      at ([xshift=-2.4mm, yshift=-1.6mm]frame.north east)
+      {\footnotesize\rmntveumarca{#1}};},
+}
+
+% Plain quoted block (dialogue, epigraph): the green box WITHOUT a marker —
+% matches an unmarked Markdown block-quote in the sample.
 \newtcolorbox{cita}{%
   breakable,
   enhanced,
@@ -53,7 +83,9 @@
   before skip=4mm, after skip=5mm,
 }
 
-\newtcolorbox{apuntador}[1][L'apuntador]{%
+% Director aside: teal box marked by a 💡 in the top-right corner (no text
+% label in print; the Markdown carries "L'apuntador").
+\newtcolorbox{apuntador}{%
   breakable,
   enhanced,
   colback=rmntApuntadorFons,
@@ -62,7 +94,10 @@
   leftrule=2.5pt,
   arc=0pt, outer arc=0pt,
   boxsep=0pt,
-  left=5mm, right=4mm, top=3mm, bottom=3mm,
+  left=5mm, right=4mm, top=5.6mm, bottom=2mm,
   before skip=4mm, after skip=5mm,
-  before upper={\textbf{#1}\par\vspace{1.2mm}},
+  overlay unbroken and first={%
+    \node[anchor=north east, inner sep=0pt, outer sep=0pt]
+      at ([xshift=-3.5mm, yshift=-2.2mm]frame.north east)
+      {\small\rmntapuntmarca};},
 }
