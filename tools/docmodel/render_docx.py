@@ -18,13 +18,15 @@ from docx.shared import Cm, Mm, RGBColor
 
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
-    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
+    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
     CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection,
 )
+from .naming import fitxa_slug
 from .theme import apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLANOLS_PNG = os.path.join(ROOT, "build", "planols")
+FITXES_PNG = os.path.join(ROOT, "build", "fitxes")
 
 CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}
 HEADING_STYLE = {1: "Title", 2: "Heading 1", 3: "Heading 2", 4: "Heading 3"}
@@ -158,6 +160,16 @@ def _render_planol(doc, name):
         doc.add_paragraph("[plànol: %s]" % name)
 
 
+def _render_fitxa(doc, node):
+    """Embed the LaTeX-rendered card if built; otherwise fall back to text."""
+    png = os.path.join(FITXES_PNG, fitxa_slug(node.name) + ".png")
+    if os.path.exists(png):
+        doc.add_picture(png, width=Cm(13))
+    else:
+        for b in node.blocks:
+            _render_block(doc, b)
+
+
 def _set_cols(section, num):
     sectPr = section._sectPr
     cols = sectPr.find(qn("w:cols"))
@@ -194,6 +206,8 @@ def _render_block(doc, node):
         _render_callout(doc, node)
     elif isinstance(node, Planol):
         _render_planol(doc, node.name)
+    elif isinstance(node, Fitxa):
+        _render_fitxa(doc, node)
     elif isinstance(node, CodeBlock):
         _render_code(doc, node.text)
     elif isinstance(node, Image):

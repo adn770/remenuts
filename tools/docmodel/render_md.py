@@ -15,7 +15,7 @@ CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}  # 1 -> ①
 
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
-    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
+    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
     CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection,
 )
 
@@ -119,7 +119,7 @@ def render_blocks(blocks):
     for b in blocks:
         if isinstance(b, (PageBreak, ColumnBreak)):
             continue
-        if isinstance(b, ColumnSection):
+        if isinstance(b, (ColumnSection, Fitxa)):
             out.extend(render_blocks(b.blocks))
             continue
         s = render_block(b)

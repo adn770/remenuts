@@ -26,7 +26,7 @@ PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard asset
 # PNG twins of the planols, embedded in the DOCX review document.
 PLANOLS_PNG := $(patsubst assets/planols/%.svg,build/planols/%.png,$(wildcard assets/planols/*.svg))
 
-.PHONY: all md odf docx test planols bootstrap brew-deps venv \
+.PHONY: all md odf docx fitxes test planols bootstrap brew-deps venv \
         clean realclean help $(BOOKS)
 
 all: $(BOOKS)                           ## build every book PDF
@@ -42,6 +42,7 @@ brew-deps:                              ## install missing system tools via Home
 	@command -v brew >/dev/null || { echo "Homebrew required: https://brew.sh"; exit 1; }
 	@command -v pandoc       >/dev/null || brew install pandoc
 	@command -v rsvg-convert >/dev/null || brew install librsvg
+	@command -v pdftoppm     >/dev/null || brew install poppler
 	@command -v latexmk      >/dev/null || brew install --cask mactex-no-gui
 
 # --- Planol assets: SVG -> PDF (rsvg-convert; no inkscape needed) -----------
@@ -68,7 +69,10 @@ md: planols venv                        ## derive Markdown (ASCII planols) for e
 odf: md                                 ## derive ODF for every book (via pandoc)
 	$(VENV_PY) tools/tex2md.py --all --format odf
 
-docx: $(PLANOLS_PNG) venv               ## styled DOCX review document (own renderer)
+fitxes: venv                            ## render the pregenerated fitxa cards to PNG
+	$(VENV_PY) tools/render_fitxes.py
+
+docx: $(PLANOLS_PNG) fitxes venv        ## styled DOCX review document (own renderer)
 	$(VENV_PY) tools/tex2md.py --all --format docx
 
 # --- Tests ------------------------------------------------------------------

@@ -39,7 +39,7 @@ sys.path.insert(0, ROOT)  # so `tools.docmodel` resolves when run as a script
 
 from tools.docmodel import (
     Text, Bold, Italic, Styled, LineBreak,
-    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
+    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
     ColumnBreak, ColumnSection, Document,
 )
 from tools.docmodel.render_md import render_document
@@ -238,10 +238,12 @@ class Conv:
             mf = re.match(r"\\begin\{fitxa\}(?:\[(.*?)\])?\{(.*)\}", st)
             if mf:
                 flush()
-                if mf.group(1):
-                    out.append(Heading(3, parse_inline(mf.group(1))))
                 j = self._find_end(lines, i, "fitxa")
-                out.extend(self._fitxa(mf.group(2), "\n".join(lines[i + 1 : j])))
+                blocks = []
+                if mf.group(1):
+                    blocks.append(Heading(3, parse_inline(mf.group(1))))
+                blocks.extend(self._fitxa(mf.group(2), "\n".join(lines[i + 1 : j])))
+                out.append(Fitxa(mf.group(2), blocks))
                 i = j + 1
                 continue
 

@@ -88,6 +88,14 @@ class Planol:
 
 
 @dataclass
+class Fitxa:
+    """A pregenerated character-sheet card. Markdown/ODF render the fallback
+    blocks (heading + text); the DOCX embeds the card rendered from LaTeX."""
+    name: str
+    blocks: List[object]
+
+
+@dataclass
 class CodeBlock:
     text: str
 

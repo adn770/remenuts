@@ -301,3 +301,13 @@ def test_reglacolbreak_becomes_column_break():
     from tools.docmodel import ColumnBreak
     nodes = Conv().parse_fragment("A.\n\\reglacolbreak\nB.")
     assert any(isinstance(n, ColumnBreak) for n in nodes)
+
+
+def test_fitxa_builds_fitxa_node_with_fallback():
+    from tools.docmodel import Fitxa, Heading
+    src = ("\\begin{fitxa}[Aïda Setrill]{Aïda Setrill}\n"
+           "\\stats{1}{1}{1}\n\\end{fitxa}")
+    node = Conv().parse_fragment(src)[0]
+    assert isinstance(node, Fitxa) and node.name == "Aïda Setrill"
+    # fallback blocks keep the heading + text for Markdown/ODF
+    assert isinstance(node.blocks[0], Heading)
