@@ -64,7 +64,10 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
 # --- direct box formatting (Google Docs drops style-based shading/borders) --
 def _direct_box(paragraph, fill, border):
     """Apply the callout fill and left accent bar as DIRECT paragraph
-    formatting, so they survive Google Docs' .docx import."""
+    formatting, so they survive Google Docs' .docx import. Also glue the box's
+    paragraphs together so it is not split across a page break."""
+    paragraph.paragraph_format.keep_with_next = True
+    paragraph.paragraph_format.keep_together = True
     pPr = paragraph._p.get_or_add_pPr()
     shd = OxmlElement("w:shd")
     shd.set(qn("w:val"), "clear")
@@ -88,6 +91,10 @@ def _render_list(doc, node, level=1, style=None, box=None):
         p.paragraph_format.left_indent = Mm(5 * level)
         p.paragraph_format.first_line_indent = Mm(-4)
         p.paragraph_format.space_after = Mm(0.5)
+        # keep list items together (and glued to the heading above) so a short
+        # section is not cut across a page break
+        p.paragraph_format.keep_with_next = True
+        p.paragraph_format.keep_together = True
         if box:
             _direct_box(p, *box)
         if item.label:                      # trets: bold label then body
@@ -151,10 +158,15 @@ def _fixed_layout(table, ncol, widths):
 
 
 def _render_table(doc, node):
+    # glue the introducing paragraph (and thus its heading) to the table
+    if doc.paragraphs:
+        doc.paragraphs[-1].paragraph_format.keep_with_next = True
     ncol = max(len(r) for r in node.rows)
     table = doc.add_table(rows=len(node.rows), cols=ncol)
     _style_table(table)
     _fixed_layout(table, ncol, node.widths)
+    for row in table.rows:                    # rows do not split mid-row
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     for ri, row in enumerate(node.rows):
         for ci in range(ncol):
             cell = table.cell(ri, ci)
