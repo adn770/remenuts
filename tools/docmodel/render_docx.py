@@ -267,14 +267,22 @@ def _set_cols(section, num):
 def _render_column_section(doc, node):
     doc.add_section(WD_SECTION.CONTINUOUS)
     _set_cols(doc.sections[-1], node.ncols)
-    for b in node.blocks:
-        _render_block(doc, b)
+    _render_blocks(doc, node.blocks)
     doc.add_section(WD_SECTION.CONTINUOUS)
     _set_cols(doc.sections[-1], 1)
 
 
 # --- dispatch --------------------------------------------------------------
-def _render_block(doc, node):
+def _render_blocks(doc, blocks):
+    """Render a sequence, tracking the previous node so a paragraph that leads a
+    subsection (right after a heading) can be kept whole with it."""
+    prev = None
+    for b in blocks:
+        _render_block(doc, b, after_heading=isinstance(prev, Heading))
+        prev = b
+
+
+def _render_block(doc, node, after_heading=False):
     if isinstance(node, Heading):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
         if node.page_break_before:
@@ -284,7 +292,12 @@ def _render_block(doc, node):
         p.paragraph_format.keep_with_next = True
         _add_runs(p, node.runs)
     elif isinstance(node, Paragraph):
-        _add_runs(doc.add_paragraph(), node.runs)
+        p = doc.add_paragraph()
+        _add_runs(p, node.runs)
+        if after_heading:
+            # a subsection whose body is a single paragraph (e.g. "La tirada")
+            # must not split from its heading: keep the lead paragraph whole
+            p.paragraph_format.keep_together = True
     elif isinstance(node, ListBlock):
         # glue the paragraph that introduces the list (and thus its heading) to
         # the list, so heading + intro + list jump together as one section
@@ -323,6 +336,5 @@ def render_docx(document, out_path):
     doc = DocxDocument()
     apply_theme(doc)
     _setup_page(doc)
-    for block in document.blocks:
-        _render_block(doc, block)
+    _render_blocks(doc, document.blocks)
     doc.save(out_path)
