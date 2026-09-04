@@ -378,16 +378,18 @@ def _render_callout(doc, node):
             r.font.size = Pt(12)
     if node.compact:
         _densify_box(cell)
-        # A thin paragraph after each compact box separates it from the next:
-        # two adjacent w:tbl MERGE into one on import (Google Docs), which made
-        # the stacked veualtamini reprints look like a single continuous block.
-        # (Normal callouts are never adjacent, so they need no spacer.)
-        spacer = doc.add_paragraph()
-        sf = spacer.paragraph_format
-        sf.space_before = Pt(0)
-        sf.space_after = Pt(0)
-        sf.line_spacing = 1.0
-        spacer.add_run().font.size = Pt(4)
+
+
+def _add_box_separator(doc, compact):
+    """A thin paragraph between two adjacent callout boxes: two adjacent w:tbl
+    MERGE into one on import (Google Docs), which glued the stacked veualtamini
+    reprints and a cita+apuntador pair into a single continuous block."""
+    spacer = doc.add_paragraph()
+    sf = spacer.paragraph_format
+    sf.space_before = Pt(0)
+    sf.space_after = Pt(0)
+    sf.line_spacing = 1.0
+    spacer.add_run().font.size = Pt(4 if compact else 6)
 
 
 def _densify_box(cell):
@@ -552,8 +554,11 @@ def _render_columns(doc, node):
 # --- dispatch --------------------------------------------------------------
 def _render_blocks(doc, blocks):
     prev = None
-    for b in blocks:
+    for i, b in enumerate(blocks):
         _render_block(doc, b, after_heading=isinstance(prev, Heading))
+        nxt = blocks[i + 1] if i + 1 < len(blocks) else None
+        if isinstance(b, Callout) and isinstance(nxt, Callout):
+            _add_box_separator(doc, compact=b.compact)
         prev = b
 
 

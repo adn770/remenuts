@@ -266,3 +266,17 @@ def test_zine_equipament_grid_has_blue_inside_rules():
         return b.get(qn("w:val"))
     assert inside_v(zined) == "single"
     assert inside_v(plain) == "none"
+
+
+def test_adjacent_normal_callouts_are_separated():
+    """A cita directly followed by an apuntador (as at "Que decideixi ella anar
+    a buscar el vell") must not become one merged block in Google Docs."""
+    doc = _render(Document([
+        Callout("cita", [Paragraph([Text("Jo hi pujaria.")])]),
+        Callout("apuntador", [Paragraph([Text("Els fets...")])]),
+    ]))
+    kids = [c.tag for c in doc.element.body.iterchildren()]
+    tbl = qn("w:tbl")
+    for i, tag in enumerate(kids[:-1]):
+        assert not (tag == tbl and kids[i + 1] == tbl), \
+            "adjacent callouts must have a paragraph between them"
