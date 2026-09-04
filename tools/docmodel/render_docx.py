@@ -341,6 +341,9 @@ def _render_callout(doc, node):
     for tag in ("top", "bottom", "left", "right", "insideV", "insideH"):
         tbl_borders.append(_border(tag, "none", "auto"))
     table._tbl.tblPr.append(tbl_borders)
+    # keep the box whole: a one-row table splits across a page otherwise (the
+    # cita at "La porta d'en Cinto" was cut in two)
+    table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
         gc.set(qn("w:w"), str(int(_AVAIL[-1] * 567)))
     cell = table.cell(0, 0)
@@ -428,7 +431,7 @@ def _render_fitxa(doc, node):
             _render_block(doc, b)
 
 
-def _set_cols(section, num, sep=False):
+def _set_cols(section, num):
     sectPr = section._sectPr
     cols = sectPr.find(qn("w:cols"))
     if cols is None:
@@ -436,16 +439,35 @@ def _set_cols(section, num, sep=False):
         sectPr.append(cols)
     cols.set(qn("w:num"), str(num))
     cols.set(qn("w:space"), "360")
-    # a rule between the columns (the zine graella grids: Trets, Feristeles)
-    cols.set(qn("w:sep"), "1" if sep else "0")
 
 
 _COL_GUTTER_CM = 360 / 567    # the w:cols space (360 twips), matching _set_cols
 
 
+def _grid_cells(blocks):
+    """Flatten a ruled grid's blocks into one cell per entry: each item of a
+    ListBlock (the Trets traits) or each standalone block (the Feristeles
+    creatures) becomes its own cell."""
+    cells = []
+    for b in blocks:
+        if isinstance(b, ListBlock):
+            for it in b.items:
+                cells.append([ListBlock(b.ordered, [it])])
+        else:
+            cells.append([b])
+    return cells
+
+
 def _render_column_section(doc, node):
+    # the graella grids (Trets, Feristeles) render as a real table so their
+    # column rules can be blue (a Word column-separator rule is always black);
+    # cells fill column-major to keep the print reading order
+    if node.ruled:
+        _render_columns(doc, Columns(node.ncols, _grid_cells(node.blocks),
+                                     column_major=True))
+        return
     doc.add_section(WD_SECTION.CONTINUOUS)
-    _set_cols(doc.sections[-1], node.ncols, sep=node.ruled)
+    _set_cols(doc.sections[-1], node.ncols)
     # size boxes/tables inside to ONE column, not the full page width: a
     # full-width callout table in a multi-column section overran the gutter and
     # overlapped the other column (the Annex C read-aloud reprints)
@@ -501,9 +523,13 @@ def _render_columns(doc, node):
     borders = OxmlElement("w:tblBorders")
     for tag in ("top", "bottom", "left", "right"):
         borders.append(_border(tag, "none", "auto"))
-    for tag in ("insideV", "insideH"):
-        borders.append(_border(tag, "single", TABLE_RULE) if ruled
-                       else _border(tag, "none", "auto"))
+    # vertical rules between columns; a horizontal rule between rows only where
+    # the grid groups rows (equipament), not between every Trets/Feristeles item
+    borders.append(_border("insideV", "single", TABLE_RULE) if ruled
+                   else _border("insideV", "none", "auto"))
+    borders.append(_border("insideH", "single", TABLE_RULE)
+                   if (ruled and node.row_rule)
+                   else _border("insideH", "none", "auto"))
     table._tbl.tblPr.append(borders)
     cell_w = avail / n
     for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
@@ -512,7 +538,11 @@ def _render_columns(doc, node):
         row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     for idx, cell_blocks in enumerate(node.cells):
         _AVAIL.append(cell_w)           # tables inside size to the cell
-        cell = table.cell(idx // n, idx % n)
+        # column-major fills down each column (Trets/Feristeles, matching the
+        # print multicols reading order); otherwise row by row
+        r, c = (idx % nrows, idx // nrows) if node.column_major \
+            else (idx // n, idx % n)
+        cell = table.cell(r, c)
         if ruled:                       # breathing room around the rules
             _set_cell_margins(cell, left=100, right=100)
         _render_cell(cell, cell_blocks)
@@ -547,6 +577,8 @@ def _render_block(doc, node, after_heading=False):
     elif isinstance(node, Paragraph):
         p = doc.add_paragraph()
         _add_runs(p, node.runs)
+        if node.align == "center":
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         if _PARSKIP[0] is not None:
             p.paragraph_format.space_after = _PARSKIP[0]
         if _ZINE[0]:

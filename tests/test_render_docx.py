@@ -238,15 +238,19 @@ def test_exemple_box_has_a_full_frame_in_zine():
     assert {"top", "left", "bottom", "right"} <= sides
 
 
-def test_zine_graella_columns_get_a_separator_rule():
-    """The Trets/Feristeles graella grids draw a rule between columns; the
-    flowing prose reglament does not."""
-    doc = _render(Document([
-        ColumnSection(ncols=2, blocks=[Paragraph([Text("a")])], ruled=True),
-        ColumnSection(ncols=2, blocks=[Paragraph([Text("b")])], ruled=False),
-    ]))
-    seps = [c.get(qn("w:sep")) for c in doc.element.body.iter(qn("w:cols"))]
-    assert "1" in seps and "0" in seps
+def test_ruled_graella_renders_as_a_blue_ruled_table():
+    """A ruled ColumnSection (Trets/Feristeles) renders as a real table so its
+    column rules can be blue; the flowing prose reglament stays a column
+    section with no table."""
+    ruled = _render(Document([ZineMode(True), ColumnSection(
+        ncols=2, blocks=[Paragraph([Text("a")]), Paragraph([Text("b")])],
+        ruled=True)]))
+    assert len(ruled.tables) == 1
+    iv = ruled.tables[0]._tbl.tblPr.find(qn("w:tblBorders")).find(qn("w:insideV"))
+    assert iv.get(qn("w:val")) == "single"
+    prose = _render(Document([ZineMode(True), ColumnSection(
+        ncols=2, blocks=[Paragraph([Text("a")])], ruled=False)]))
+    assert not prose.tables
 
 
 def test_zine_equipament_grid_has_blue_inside_rules():

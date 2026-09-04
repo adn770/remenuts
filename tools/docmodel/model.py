@@ -54,6 +54,7 @@ class Heading:
 @dataclass
 class Paragraph:
     runs: List[object]
+    align: Optional[str] = None    # None | "center" (the zine colophon)
 
 
 @dataclass
@@ -150,11 +151,16 @@ class ColumnSection:
 
 @dataclass
 class Columns:
-    """A fixed grid laid out row-major in `ncols` columns: each cell is a list
-    of blocks. Used for side-by-side tables and the equipament grid; renders as
-    a borderless table in DOCX, and stacks its cells in Markdown."""
+    """A fixed grid in `ncols` columns: each cell is a list of blocks. Used for
+    side-by-side tables and the reglament grids; renders as a table in DOCX and
+    stacks its cells in Markdown. `column_major` fills down each column (the
+    Trets/Feristeles grids, matching the print multicols reading order) instead
+    of row by row."""
     ncols: int
     cells: List[List[object]]
+    column_major: bool = False
+    row_rule: bool = False    # a horizontal rule between rows (the equipament
+    #                           groups); the Trets/Feristeles grids rule columns only
 
 
 @dataclass

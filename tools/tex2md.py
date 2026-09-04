@@ -353,12 +353,15 @@ class Conv:
                 i = j + 1
                 continue
 
-            # colofo is a transparent wrapper
+            # colofo: the closing credit lines, centred (print \centering)
             if st.startswith(r"\begin{colofo}"):
                 flush()
                 j = self._find_end(lines, i, "colofo")
-                out.extend(self.parse_fragment("\n".join(lines[i + 1 : j]),
-                                               reglaseccio))
+                for b in self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                             reglaseccio):
+                    if isinstance(b, Paragraph):
+                        b.align = "center"
+                    out.append(b)
                 i = j + 1
                 continue
 
@@ -485,7 +488,7 @@ class Conv:
             title = Paragraph([Styled("display", parse_inline(num)
                                       + [Text(" · ")] + parse_inline(titol))])
             cells.append([title, ListBlock(True, items)])
-        return Columns(3, cells)
+        return Columns(3, cells, row_rule=True)   # rule between the two rows
 
     def _fitxa(self, name, inner):
         out = [Paragraph([Bold(parse_inline(name))])]
@@ -654,10 +657,16 @@ def book_document(master_path):
     in_zine = False
     for kind, a, b, c in directives:
         # the shared ruleset inputs carry the zine reglaseccio level ("###"); wrap
-        # them so the DOCX renders them dense, like \rmntzinemode in print
-        if kind == "input" and b == "###" and not in_zine:
+        # them so the DOCX renders them dense, like \rmntzinemode in print. Close
+        # the region as soon as a non-ruleset directive follows (e.g. the trailing
+        # "Aventura per a Remenuts" credit, which is plain black left-aligned).
+        is_zine_input = kind == "input" and b == "###"
+        if is_zine_input and not in_zine:
             blocks.append(ZineMode(True))
             in_zine = True
+        elif in_zine and not is_zine_input:
+            blocks.append(ZineMode(False))
+            in_zine = False
         if kind == "input":
             text = open(conv._frag(a), encoding="utf-8").read()
             nodes = conv.parse_fragment(text, reglaseccio=b)
