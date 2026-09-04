@@ -9,7 +9,10 @@ Google Docs.
 import os
 
 from docx import Document as DocxDocument
+from docx.enum.section import WD_SECTION
 from docx.enum.text import WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Cm
 
 from .model import (
@@ -125,6 +128,8 @@ def _render_planol(doc, name):
 def _render_block(doc, node):
     if isinstance(node, Heading):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
+        if node.page_break_before:
+            p.paragraph_format.page_break_before = True
         _add_runs(p, node.runs)
     elif isinstance(node, Paragraph):
         _add_runs(doc.add_paragraph(), node.runs)
@@ -145,9 +150,28 @@ def _render_block(doc, node):
     elif isinstance(node, ColumnBreak):
         doc.add_paragraph().add_run().add_break(WD_BREAK.COLUMN)
     elif isinstance(node, ColumnSection):
-        # multi-column sections land in a follow-up; render inner blocks stacked
-        for b in node.blocks:
-            _render_block(doc, b)
+        _render_column_section(doc, node)
+
+
+def _set_cols(section, num):
+    sectPr = section._sectPr
+    cols = sectPr.find(qn("w:cols"))
+    if cols is None:
+        cols = OxmlElement("w:cols")
+        sectPr.append(cols)
+    cols.set(qn("w:num"), str(num))
+    cols.set(qn("w:space"), "360")   # ~0.25in gutter
+
+
+def _render_column_section(doc, node):
+    """Typeset the inner blocks in N newspaper columns, bracketed by continuous
+    section breaks so the surrounding text stays single-column."""
+    doc.add_section(WD_SECTION.CONTINUOUS)
+    _set_cols(doc.sections[-1], node.ncols)
+    for b in node.blocks:
+        _render_block(doc, b)
+    doc.add_section(WD_SECTION.CONTINUOUS)
+    _set_cols(doc.sections[-1], 1)
 
 
 def render_docx(document, out_path):

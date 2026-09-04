@@ -282,3 +282,22 @@ def test_one_line_callout_captures_body():
     assert isinstance(nodes[0], Callout)
     assert nodes[0].blocks  # body captured, not empty
     assert nodes[0].number == 3
+
+
+# ----------------------------------------------------- layout primitives ---
+def test_secciogran_sets_page_break_but_section_does_not():
+    assert Conv().parse_fragment(r"\secciogran{A}")[0].page_break_before is True
+    assert Conv().parse_fragment(r"\section{B}")[0].page_break_before is False
+
+
+def test_multicols_becomes_column_section():
+    from tools.docmodel import ColumnSection
+    src = "\\begin{multicols}{2}\nHola.\n\\end{multicols}"
+    node = Conv().parse_fragment(src)[0]
+    assert isinstance(node, ColumnSection) and node.ncols == 2
+
+
+def test_reglacolbreak_becomes_column_break():
+    from tools.docmodel import ColumnBreak
+    nodes = Conv().parse_fragment("A.\n\\reglacolbreak\nB.")
+    assert any(isinstance(n, ColumnBreak) for n in nodes)

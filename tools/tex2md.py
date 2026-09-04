@@ -40,7 +40,7 @@ sys.path.insert(0, ROOT)  # so `tools.docmodel` resolves when run as a script
 from tools.docmodel import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
-    Document,
+    ColumnBreak, ColumnSection, Document,
 )
 from tools.docmodel.render_md import render_document
 
@@ -160,8 +160,6 @@ class Conv:
         # so the inner blocks still parse (stacked), and drop the fillers.
         text = re.sub(r"\\begin\{minipage\}(\[[^\]]*\])?\{[^}]*\}\s*", "", text)
         text = re.sub(r"\\end\{minipage\}", "", text)
-        text = re.sub(r"\\begin\{multicols\}\{[^}]*\}\s*", "", text)
-        text = re.sub(r"\\end\{multicols\}", "", text)
         text = re.sub(r"\\(hfill|noindent)\b\s*", "", text)
         text = re.sub(r"\\hspace\*?\{[^}]*\}\s*", "", text)
         # split single-line callouts (\begin{env}[n]BODY\end{env}) onto their
@@ -197,7 +195,8 @@ class Conv:
                 flush()
                 inner, _ = _group(st, m.end() - 1)
                 lvl = reglvl if m.group(1) == "reglaseccio" else _HLEVEL[m.group(1)]
-                out.append(Heading(lvl, parse_inline(inner)))
+                out.append(Heading(lvl, parse_inline(inner),
+                                   page_break_before=m.group(1) == "secciogran"))
                 i += 1
                 continue
 
@@ -272,6 +271,25 @@ class Conv:
                 flush()
                 out.extend(self._fitxabuida())
                 i += 1
+                continue
+
+            # column break inside a multi-column region (zine reglament)
+            if st in (r"\columnbreak", r"\reglacolbreak"):
+                flush()
+                out.append(ColumnBreak())
+                i += 1
+                continue
+
+            # multi-column region: keep it as a ColumnSection (the Annex C
+            # mini-boxes); the Markdown renderer stacks it, the DOCX columns it
+            mc = re.match(r"\\begin\{multicols\}\{(\d+)\}", st)
+            if mc:
+                flush()
+                j = self._find_end(lines, i, "multicols")
+                inner = self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                            reglaseccio)
+                out.append(ColumnSection(int(mc.group(1)), inner))
+                i = j + 1
                 continue
 
             # planol
@@ -502,7 +520,7 @@ def read_master(path):
             subtitle, _ = _group(text, nxt + m2.end() - 1)
 
     body = text[text.find(r"\begin{document}"):]
-    directives, reglvl, zine_reglvl = [], "##", None
+    directives, reglvl, zine_reglvl, cols = [], "##", None, None
     for raw in body.split("\n"):
         st = strip_comment(raw).strip()
         # \rmntzinemode (Annex D) nests the shared ruleset one level deeper for
@@ -512,19 +530,24 @@ def read_master(path):
             zine_reglvl = "###"
         if r"\let\reglaseccio\subsection" in st:
             reglvl = "###"
+        # a master-level \begin{multicols}{N} wraps the inputs that follow (the
+        # zine reglament); remember it so those inputs become a ColumnSection
+        mcb = re.search(r"\\begin\{multicols\}\{(\d+)\}", st)
+        if mcb:
+            cols = int(mcb.group(1))
         mi = re.search(r"\\input\{([^}]+)\}", st)
         if mi:
-            directives.append(("input", mi.group(1), zine_reglvl or reglvl))
+            directives.append(("input", mi.group(1), zine_reglvl or reglvl, cols))
             reglvl = "##"  # binding applies only to the grouped input
-            continue
         ms = re.match(r"\\(secciogran|section)\{", st)
         if ms and r"\rmnttitle" not in st:
             inner, _ = _group(st, ms.end() - 1)
-            directives.append(("section", 2, inner))
-            continue
+            directives.append(("section", 2, inner, ms.group(1) == "secciogran"))
         me = re.match(r"\\emph\{", st)
         if me:
-            directives.append(("para", st, None))
+            directives.append(("para", st, None, None))
+        if r"\end{multicols}" in st:
+            cols = None
     return compacte, title, subtitle, directives, year
 
 
@@ -537,12 +560,13 @@ def book_document(master_path):
         blocks.append(Heading(1, parse_inline(title)))
     if subtitle:
         blocks.append(Paragraph(parse_inline(subtitle)))
-    for kind, a, b in directives:
+    for kind, a, b, c in directives:
         if kind == "input":
             text = open(conv._frag(a), encoding="utf-8").read()
-            blocks.extend(conv.parse_fragment(text, reglaseccio=b))
-        elif kind == "section":
-            blocks.append(Heading(a, parse_inline(b)))  # a = level (int)
+            nodes = conv.parse_fragment(text, reglaseccio=b)
+            blocks.append(ColumnSection(c, nodes)) if c else blocks.extend(nodes)
+        elif kind == "section":                          # a = level, c = new page
+            blocks.append(Heading(a, parse_inline(b), page_break_before=c))
         elif kind == "para":
             blocks.append(Paragraph(parse_inline(a)))
     return Document(blocks)

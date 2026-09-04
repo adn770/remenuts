@@ -48,6 +48,7 @@ class LineBreak:
 class Heading:
     level: int          # 1 = book title, 2 = section, 3/4 = deeper
     runs: List[object]
+    page_break_before: bool = False   # \secciogran starts a new page
 
 
 @dataclass
