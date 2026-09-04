@@ -90,6 +90,13 @@ def test_planol_emits_ascii_asset():
     assert "TAULA CENTRAL" in md
 
 
+def test_planol_rich_embeds_png():
+    # the DOCX pipeline embeds the vector plan rendered to PNG; the path is
+    # relative to ROOT and resolved by pandoc --resource-path
+    md = Conv(rich=True).convert_fragment(r"\planol{cuina-zenital}")[0]
+    assert md == "![](build/planols/cuina-zenital.png)"
+
+
 def test_fitxa_card_to_markdown():
     src = ("\\begin{fitxa}{Aïda Setrill}\n"
            "\\stats{1}{2}{3}\n"

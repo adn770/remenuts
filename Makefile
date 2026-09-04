@@ -23,6 +23,8 @@ DERIVED  := far-complet far-compacte
 # All print targets, incl. the two-column zine edition of the rules (PDF only).
 BOOKS    := $(DERIVED) remenuts-minuscul
 PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard assets/planols/*.svg))
+# PNG twins of the planols, embedded in the DOCX review document.
+PLANOLS_PNG := $(patsubst assets/planols/%.svg,build/planols/%.png,$(wildcard assets/planols/*.svg))
 
 .PHONY: all md odf docx test planols bootstrap brew-deps venv \
         clean realclean help $(BOOKS)
@@ -51,6 +53,10 @@ build/planols/%.pdf: assets/planols/%.svg
 	$(PDFCROP) --margins 1 $@.tmp $@ >/dev/null
 	@rm -f $@.tmp
 
+build/planols/%.png: assets/planols/%.svg
+	@mkdir -p build/planols
+	$(RSVG) -f png -w 1200 -a -o $@ $<
+
 # --- Book PDFs (need MacTeX; config in latexmkrc) ---------------------------
 $(BOOKS): planols
 	$(LATEXMK) books/$@.tex
@@ -62,7 +68,7 @@ md: planols venv                        ## derive Markdown (ASCII planols) for e
 odf: md                                 ## derive ODF for every book (via pandoc)
 	$(VENV_PY) tools/tex2md.py --all --format odf
 
-docx: md                                ## derive styled DOCX for review (pandoc + assets/reference.docx)
+docx: md $(PLANOLS_PNG)                  ## derive styled DOCX for review (pandoc + assets/reference.docx)
 	$(VENV_PY) tools/tex2md.py --all --format docx
 
 # --- Tests ------------------------------------------------------------------

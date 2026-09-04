@@ -138,6 +138,10 @@ class Conv:
         return inline(s, self.rich)
 
     def planol(self, name):
+        if self.rich:
+            # the DOCX embeds the vector floor plan rendered to PNG (Makefile
+            # rule build/planols/%.png); pandoc --resource-path=ROOT resolves it
+            return "![](build/planols/%s.png)" % name
         path = os.path.join(PLANOLS, name + ".txt")
         art = open(path, encoding="utf-8").read().rstrip("\n")
         return "```\n" + art + "\n```"
