@@ -162,10 +162,9 @@ _PARSKIP = [None]
 
 # the dense zine presentation of the reglament (Annex D), mirroring
 # cls/remenuts-zine.sty: a smaller body and a tight parskip
-ZINE_PT = 9             # zine body size (print uses 10pt; smaller here because
-#                         Google Docs renders looser and the reglament must hold
-#                         on two pages as print does)
-ZINE_PARSKIP_MM = 0.7   # a touch under the print 1.1mm, same reason
+ZINE_PT = 9.5           # zine body size (print uses 10pt); single line spacing
+#                         (see _render_block) is what keeps it on two pages
+ZINE_PARSKIP_MM = 0.9   # a touch under the print 1.1mm to leave Docs headroom
 _ZINE = [False]
 
 
