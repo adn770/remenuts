@@ -133,10 +133,11 @@ def _border(tag, val, color, sz="6"):
 
 
 def _style_table(table):
+    # booktabs like the print: a midrule under the header and a bottom rule,
+    # but NO top rule and no vertical lines
     borders = OxmlElement("w:tblBorders")
-    for tag in ("top", "bottom"):
-        borders.append(_border(tag, "single", TABLE_RULE))
-    for tag in ("left", "right", "insideV", "insideH"):
+    borders.append(_border("bottom", "single", TABLE_RULE))
+    for tag in ("top", "left", "right", "insideV", "insideH"):
         borders.append(_border(tag, "none", "auto"))
     table._tbl.tblPr.append(borders)
     for cell in table.rows[0].cells:          # the midrule under the header
