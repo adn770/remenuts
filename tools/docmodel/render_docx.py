@@ -62,15 +62,24 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
 
 
 # --- direct box formatting (Google Docs drops style-based shading/borders) --
+# pPr children that follow pBdr/shd in the schema; new elements must be
+# inserted BEFORE these or Word/Google Docs silently drops them (e.g. shading
+# on an indented list item, whose w:ind would otherwise precede the w:shd).
+_PPR_AFTER = ("w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
+              "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE",
+              "w:autoSpaceDN", "w:bidi", "w:adjustRightInd", "w:snapToGrid",
+              "w:spacing", "w:ind", "w:contextualSpacing", "w:mirrorIndents",
+              "w:suppressOverlap", "w:jc", "w:textDirection", "w:textAlignment",
+              "w:textboxTightWrap", "w:outlineLvl", "w:divId", "w:cnfStyle",
+              "w:rPr", "w:sectPr", "w:pPrChange")
+
+
 def _direct_box(paragraph, fill, border):
     """Apply the callout fill and left accent bar as DIRECT paragraph
-    formatting, so they survive Google Docs' .docx import."""
+    formatting, so they survive Google Docs' .docx import. Insert the elements
+    in schema order (pBdr, then shd, before ind/spacing/etc.) or Google Docs
+    drops them on indented paragraphs."""
     pPr = paragraph._p.get_or_add_pPr()
-    shd = OxmlElement("w:shd")
-    shd.set(qn("w:val"), "clear")
-    shd.set(qn("w:color"), "auto")
-    shd.set(qn("w:fill"), fill)
-    pPr.append(shd)
     pBdr = OxmlElement("w:pBdr")
     left = OxmlElement("w:left")
     left.set(qn("w:val"), "single")
@@ -78,7 +87,12 @@ def _direct_box(paragraph, fill, border):
     left.set(qn("w:space"), "8")
     left.set(qn("w:color"), border)
     pBdr.append(left)
-    pPr.append(pBdr)
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    pPr.insert_element_before(pBdr, "w:shd", *_PPR_AFTER)
+    pPr.insert_element_before(shd, *_PPR_AFTER)
 
 
 # --- keep a block on one page without dragging the next block ---------------
