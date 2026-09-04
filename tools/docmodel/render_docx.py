@@ -100,6 +100,7 @@ def _render_list(doc, node, level=1, style=None, box=None, paras=None):
         p.paragraph_format.left_indent = Mm(5 * level)
         p.paragraph_format.first_line_indent = Mm(-4)
         p.paragraph_format.space_after = Mm(0.5)
+        p.paragraph_format.keep_together = True   # an item never splits mid-item
         if box:
             _direct_box(p, *box)
         sink.append(p)
@@ -114,7 +115,10 @@ def _render_list(doc, node, level=1, style=None, box=None, paras=None):
                 _add_runs(p, b.runs)
             elif isinstance(b, ListBlock):
                 _render_list(doc, b, level + 1, style, box, sink)
-    if paras is None:          # standalone list: bind itself (heading glues in)
+    # Bind a SHORT standalone list whole (it jumps together with its heading);
+    # a long list may break between items (normal, not a bad "cut") to avoid
+    # leaving a big gap. Callouts always bind the whole list via the caller.
+    if paras is None and len(node.items) <= 4:
         _bind(sink)
 
 
