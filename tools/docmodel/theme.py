@@ -85,7 +85,12 @@ def _ensure(doc, name, kind):
 # --- entry point ------------------------------------------------------------
 def apply_theme(doc):
     """Define/override the named styles the renderer uses on a fresh docx."""
-    _set_font(doc.styles["Normal"], name=BODY_FONT, size=11, color=INK)
+    _set_font(doc.styles["Normal"], name=BODY_FONT, size=10.5, color=INK)
+    # tighten paragraph spacing toward the print density (parskip 2.4mm, no
+    # first-line indent) so sections do not overflow onto near-empty pages
+    normal = doc.styles["Normal"].paragraph_format
+    normal.space_before = Pt(0)
+    normal.space_after = Pt(6)
 
     for name, size, color in (("Title", 28, BLAU_TITOL),
                               ("Heading 1", 18, BLAU),
