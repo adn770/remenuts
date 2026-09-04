@@ -22,7 +22,8 @@ from .model import (
     CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection,
 )
 from .naming import fitxa_slug
-from .theme import apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU
+from .theme import (apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU,
+                    PNJ_BLAU)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLANOLS_PNG = os.path.join(ROOT, "build", "planols")
@@ -52,18 +53,43 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
         elif isinstance(r, Italic):
             _add_runs(paragraph, r.children, bold, True, char_style, color)
         elif isinstance(r, Styled):
-            _add_runs(paragraph, r.children, bold, italic, "PNJ", color)
+            # PNJ names: DIRECT bold+blue, not a character style. Google Docs
+            # drops custom character styles on import, so direct formatting is
+            # what survives the upload.
+            _add_runs(paragraph, r.children, True, italic, None, PNJ_BLAU)
         elif isinstance(r, LineBreak):
             paragraph.add_run().add_break(WD_BREAK.LINE)
 
 
+# --- direct box formatting (Google Docs drops style-based shading/borders) --
+def _direct_box(paragraph, fill, border):
+    """Apply the callout fill and left accent bar as DIRECT paragraph
+    formatting, so they survive Google Docs' .docx import."""
+    pPr = paragraph._p.get_or_add_pPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    pPr.append(shd)
+    pBdr = OxmlElement("w:pBdr")
+    left = OxmlElement("w:left")
+    left.set(qn("w:val"), "single")
+    left.set(qn("w:sz"), "24")
+    left.set(qn("w:space"), "8")
+    left.set(qn("w:color"), border)
+    pBdr.append(left)
+    pPr.append(pBdr)
+
+
 # --- lists (manual numbering so each list restarts and can sit in a box) ----
-def _render_list(doc, node, level=1, style=None):
+def _render_list(doc, node, level=1, style=None, box=None):
     for n, item in enumerate(node.items, 1):
         p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
         p.paragraph_format.left_indent = Mm(5 * level)
         p.paragraph_format.first_line_indent = Mm(-4)
         p.paragraph_format.space_after = Mm(0.5)
+        if box:
+            _direct_box(p, *box)
         if item.label:                      # trets: bold label then body
             p.add_run("• ")
             p.add_run(item.label + " ·").bold = True
@@ -74,7 +100,7 @@ def _render_list(doc, node, level=1, style=None):
             if isinstance(b, Paragraph):
                 _add_runs(p, b.runs)
             elif isinstance(b, ListBlock):
-                _render_list(doc, b, level + 1, style)
+                _render_list(doc, b, level + 1, style, box)
 
 
 # --- tables (booktabs: horizontal rules only, blue header) -----------------
@@ -121,25 +147,29 @@ def _callout_marker(node):
     return None, None
 
 
-def _render_in_style(doc, block, style):
+def _render_in_style(doc, block, style, box):
     if isinstance(block, Paragraph):
-        _add_runs(doc.add_paragraph(style=style), block.runs)
+        p = doc.add_paragraph(style=style)
+        _add_runs(p, block.runs)
+        _direct_box(p, *box)
     elif isinstance(block, ListBlock):
-        _render_list(doc, block, style=style)
+        _render_list(doc, block, style=style, box=box)
     else:
         _render_block(doc, block)
 
 
 def _render_callout(doc, node):
     style = CALLOUT_STYLE[node.kind]
+    box = CALLOUTS[node.kind]            # (fill, border)
     marker, color = _callout_marker(node)
     if marker:
         p = doc.add_paragraph(style=style)
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         p.paragraph_format.space_after = Mm(0)
         p.add_run(marker).font.color.rgb = RGBColor.from_string(color)
+        _direct_box(p, *box)
     for b in node.blocks:
-        _render_in_style(doc, b, style)
+        _render_in_style(doc, b, style, box)
 
 
 # --- misc blocks -----------------------------------------------------------
