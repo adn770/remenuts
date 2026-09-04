@@ -162,18 +162,15 @@ scenes to `\secciogran`; the frontend-on-model rewrite; bootstrap.
    margin in LibreOffice, matching print. If the Drive export shows it over- or
    under-shot, retune `CALLOUT_TBL_IND` (Google Docs may want a different value
    than LibreOffice; the sweep mapping is in the commit).
-2. **"Accions perilloses i oponents" (Annex D reglaseccio) jumps to a new
-   page/column with room below** — only in Google Docs, NOT reproducible in
-   LibreOffice. Confirmed NOT caused by the lead-paragraph `keep_together`
-   (removing it did not help; it was restored). Investigate on a fresh Drive
-   export: what precedes/follows it, whether a `keep_with_next` chain or the
-   two-column section balancing is the cause.
-3. **"An enumeration breaks something"** in Google Docs — Josep hasn't said which
-   list or what it breaks. ASK: which enumeration (Creació del personatge?
-   Equipament? a scene?) and what exactly (spills out of a box? misplaced?
-   splits?). Lists use MANUAL numbering (`_render_list`), not Word auto-numbers,
-   so each list restarts correctly; the defect is likely layout, not numbering.
-4. Keep watching the splits-vs-gaps balance; it is a preference, not a bug.
+2. **"Accions perilloses i oponents" (Annex D reglaseccio) jumped to a new
+   column with room below** in Google Docs. FIXED (commit "docx: drop the
+   print-only column break in the reglament"), PENDING Drive confirmation.
+   Cause: the shared reglament carries one `\reglacolbreak` (regles.tex) before
+   that heading to balance the two PRINT columns; render_docx honoured it as a
+   hard column break, forcing the heading to the next column and leaving a gap.
+   It is a print-only hint (render_md already dropped it), so render_docx now
+   drops ColumnBreak too and lets the two-column section flow naturally.
+3. Keep watching the splits-vs-gaps balance; it is a preference, not a bug.
 
 ## Interaction notes
 
