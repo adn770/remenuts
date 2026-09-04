@@ -59,11 +59,14 @@
 \setlist[equipfitxa]{nosep,leftmargin=6.5mm,itemsep=1pt,
   label=\textcolor{rmntBlau}{\rmntdisplayfont\arabic*.}}
 
-% --- optional roll reminder (footer) ----------------------------------------
+% --- help footers, right-aligned so they read as add-ons, not sheet data ----
 \newcommand{\tirada}{%
   \par\medskip{\color{rmntBlau!35}\hrule height 0.4pt}\smallskip
-  {\footnotesize\itshape 2d6 + característica + 1 per cada objecte, tret o aliat que hi
-  ajudi.\\ 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil}\par}
+  {\footnotesize\itshape\raggedleft 2d6 + característica + 1 per cada objecte, tret o
+  aliat que hi ajudi.\\ 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil\par}}
+\newcommand{\ajudacreacio}{%
+  \smallskip{\footnotesize\itshape\raggedleft Reparteix 3 punts entre Força, Seny i
+  Enginy. Tria un tret característic. Tria o inventa tres objectes.\par}}
 
 % --- shared card style + title ---------------------------------------------
 \tcbset{rmntfitxa/.style={enhanced, breakable=false, halign=left,
@@ -114,5 +117,5 @@
     \fitxaseccio{Equipament}
     \begin{equipfitxa}\item\rmntlinia{0.86\linewidth}
     \item\rmntlinia{0.86\linewidth}\item\rmntlinia{0.86\linewidth}\end{equipfitxa}
-    \tirada
+    \tirada\ajudacreacio
   \end{tcolorbox}}

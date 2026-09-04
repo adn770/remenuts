@@ -246,7 +246,9 @@ class Conv:
                         "**Tret característic:** …",
                         "**Equipament:** 1. … · 2. … · 3. …",
                         "*2d6 + característica + 1 per cada objecte, tret o aliat que "
-                        "hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil*"]
+                        "hi ajudi. 6 fàcil · 8 normal · 10 difícil · 12+ molt difícil*",
+                        "*Reparteix 3 punts entre Força, Seny i Enginy. Tria un tret "
+                        "característic. Tria o inventa tres objectes.*"]
                 i += 1
                 continue
 
