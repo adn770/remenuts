@@ -164,6 +164,12 @@ class Conv:
         text = re.sub(r"\\end\{multicols\}", "", text)
         text = re.sub(r"\\(hfill|noindent)\b\s*", "", text)
         text = re.sub(r"\\hspace\*?\{[^}]*\}\s*", "", text)
+        # split single-line callouts (\begin{env}[n]BODY\end{env}) onto their
+        # own lines so the body parses as a block (the Annex C mini-boxes)
+        text = re.sub(
+            r"(\\begin\{(veualta|veualtamini|apuntador|cita)\}(?:\[\d+\])?)"
+            r"(.+?)(\\end\{\2\})",
+            lambda m: m.group(1) + "\n" + m.group(3) + "\n" + m.group(4), text)
         lines = text.split("\n")
         out, i = [], 0
         buf = []  # accumulating paragraph lines
@@ -552,7 +558,7 @@ def main():
     ap = argparse.ArgumentParser(description="Derive Markdown/ODF from LaTeX.")
     ap.add_argument("master", nargs="?", help="books/<name>.tex")
     ap.add_argument("--all", action="store_true", help="every book")
-    ap.add_argument("--format", choices=["md", "odf"], default="md")
+    ap.add_argument("--format", choices=["md", "odf", "docx"], default="md")
     ap.add_argument("-o", "--out", help="output path (single book)")
     args = ap.parse_args()
 
@@ -563,6 +569,15 @@ def main():
 
     for master in targets:
         name = os.path.splitext(os.path.basename(master))[0]
+
+        if args.format == "docx":
+            from tools.docmodel.render_docx import render_docx
+            out = args.out if (args.out and not args.all) else \
+                os.path.join(outdir, name + ".docx")
+            render_docx(book_document(master), out)
+            print("wrote", out)
+            continue
+
         md = convert_book(master)
         md_path = (args.out if (args.out and not args.all and args.format == "md")
                    else os.path.join(outdir, name + ".md"))

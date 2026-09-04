@@ -271,3 +271,14 @@ def test_callout_builds_callout_node():
     nodes = Conv().parse_fragment(va)
     assert isinstance(nodes[0], Callout)
     assert nodes[0].kind == "veualta" and nodes[0].number == 2
+
+
+def test_one_line_callout_captures_body():
+    # the Annex C mini-boxes are a single line: begin, \input, end. The body
+    # must not be lost (regression: they used to render empty).
+    from tools.docmodel import Callout
+    src = r"\begin{veualtamini}[3]Un got d'aigua.\end{veualtamini}"
+    nodes = Conv().parse_fragment(src)
+    assert isinstance(nodes[0], Callout)
+    assert nodes[0].blocks  # body captured, not empty
+    assert nodes[0].number == 3
