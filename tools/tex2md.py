@@ -271,7 +271,7 @@ class Conv:
                 continue
             if st == r"\fitxabuida":
                 flush()
-                out.extend(self._fitxabuida())
+                out.append(Fitxa("fitxa en blanc", self._fitxabuida()))
                 i += 1
                 continue
 

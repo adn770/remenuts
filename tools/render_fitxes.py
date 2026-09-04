@@ -27,14 +27,15 @@ WRAPPER = r"""\documentclass{remenuts}
 \begin{document}
 \thispagestyle{empty}
 \noindent
-\begin{fitxa}{%(name)s}
-%(body)s
-\end{fitxa}
+%(content)s
 \end{document}
 """
 
 FITXA_RE = re.compile(
     r"\\begin\{fitxa\}(?:\[[^\]]*\])?\{([^}]*)\}(.*?)\\end\{fitxa\}", re.S)
+
+# the empty template card (Annex A \fitxabuida): (slug name, LaTeX content)
+BLANK = ("fitxa en blanc", r"\fitxabuida")
 
 
 def _run(cmd, env=None):
@@ -48,15 +49,14 @@ def render_all():
     env["TEXINPUTS"] = "./cls//:./content//:./:" + env.get("TEXINPUTS", "")
 
     source = open(ANNEX_B, encoding="utf-8").read()
-    cards = FITXA_RE.findall(source)
-    if not cards:
-        print("render_fitxes: no fitxa cards found", file=sys.stderr)
-        return
-    for name, body in cards:
+    items = [(name, "\\begin{fitxa}{%s}\n%s\n\\end{fitxa}" % (name, body.strip()))
+             for name, body in FITXA_RE.findall(source)]
+    items.append(BLANK)   # the empty template card (Annex A)
+    for name, content in items:
         slug = fitxa_slug(name)
         base = os.path.join("build", "fitxes", slug)
         with open(os.path.join(ROOT, base + ".tex"), "w", encoding="utf-8") as f:
-            f.write(WRAPPER % {"name": name, "body": body.strip()})
+            f.write(WRAPPER % {"content": content})
         try:
             _run(["lualatex", "--interaction=nonstopmode", "--halt-on-error",
                   "--shell-escape", "-output-directory=build/fitxes",
