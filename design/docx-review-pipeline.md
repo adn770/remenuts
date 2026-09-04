@@ -176,11 +176,23 @@ next page in Docs; freeing a little more vertical room above it (here, tighter
 table rows) tipped it back. And adjacent `w:tbl` with no paragraph between them
 merge into one table on Docs import.
 
-Recent commits (git log, newest first): separate stacked compact boxes + tighten
-table rows; Annex C two-page layout (compact veualtamini, one-column box sizing,
-cell-table blank-paragraph drop, vspace strip); print-styling round (ParSkip,
-mystic-blue headers/numbers, compact tables); drop the print-only column break;
-pin the callout box indent; callout
+An Annex D round then mirrored print's **zine mode** so the reglament holds on
+**two pages** (it ran to three) with the print styling. A `ZineMode` model node
+wraps the shared ruleset (book_document tags the inputs that carry the zine
+reglaseccio level); render_md drops it, render_docx renders the region dense: a
+smaller body (`ZINE_PT`, applied at the `_add_runs` chokepoint), a tight parskip,
+centred reglaseccio headings, and blue italic `\emph`. A new `Styled("display")`
+run (blue Mystery Quest, transparent in Markdown) carries the feristela
+D-values and the equipament group titles, matching the print
+`\rmntdisplayfont\color{rmntBlau}` labels. Verified in LibreOffice, PENDING a
+Drive export.
+
+Recent commits (git log, newest first): Annex D zine mode (ZineMode node, display
+run, dense body/headings); separate stacked compact boxes + tighten table rows;
+Annex C two-page layout (compact veualtamini, one-column box sizing, cell-table
+blank-paragraph drop, vspace strip); print-styling round (ParSkip, mystic-blue
+headers/numbers, compact tables); drop the print-only column break; pin the
+callout box indent; callout
 one-cell tables; Columns row cantSplit; annex/footer fixes + Exemple box; box
 shading schema order; the multi-column grids + Columns node; fitxa cards (incl.
 blank) as images; two scenes to `\secciogran`; the frontend-on-model rewrite;
