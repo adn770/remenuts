@@ -140,6 +140,12 @@ def test_table_header_macro_flattens():
     assert "rmntth" not in md
 
 
+def test_setlength_layout_directive_dropped():
+    # \setlength is a print-only spacing knob; it must not leak into Markdown.
+    out = blocks(r"\setlength{\parskip}{1.6mm plus 0.3mm}" "\n\n" "Un paràgraf.")
+    assert out == ["Un paràgraf."]
+
+
 def test_minipage_side_by_side_tables_unwrapped():
     # Side-by-side minipages are a print-only layout; the converter unwraps them
     # so the tables inside still convert (stacked), with no wrapper leftovers.

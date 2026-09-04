@@ -129,6 +129,7 @@ class Conv:
         text = text.replace(r"\rmntany", self.year)
         # drop layout-only directives that carry a braced argument
         text = re.sub(r"\\needspace\*?\{[^}]*\}\s*", "", text)
+        text = re.sub(r"\\setlength\{[^}]*\}\{[^}]*\}\s*", "", text)
         # side-by-side layout is print-only: unwrap the minipages so the tables
         # inside still convert (stacked in Markdown), and drop the fillers.
         text = re.sub(r"\\begin\{minipage\}(\[[^\]]*\])?\{[^}]*\}\s*", "", text)
