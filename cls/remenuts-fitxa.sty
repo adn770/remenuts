@@ -80,13 +80,21 @@
   REMENUTS}\hfill#1}
 
 % --- the filled card --------------------------------------------------------
+% Optional [heading]: the card owns its \subsection so the heading and the card
+% are reserved and kept together as one unit (the card is measured first, then a
+% single \needspace covers heading + card, then \nopagebreak welds them).
 \newsavebox{\rmntfitxabox}
-\NewDocumentEnvironment{fitxa}{m}{%
+\NewDocumentEnvironment{fitxa}{o m}{%
   \begin{lrbox}{\rmntfitxabox}\begin{minipage}{0.9\linewidth}\parskip=0.6mm
 }{%
   \end{minipage}\end{lrbox}%
-  \needspace{\dimexpr\ht\rmntfitxabox+\dp\rmntfitxabox+\baselineskip\relax}%
-  \begin{tcolorbox}[rmntfitxa, title={\rmntfitxatitle{#1}}]%
+  \IfValueTF{#1}{%
+    \needspace{\dimexpr\ht\rmntfitxabox+\dp\rmntfitxabox+6\baselineskip\relax}%
+    \subsection{#1}\nopagebreak
+  }{%
+    \needspace{\dimexpr\ht\rmntfitxabox+\dp\rmntfitxabox+\baselineskip\relax}%
+  }%
+  \begin{tcolorbox}[rmntfitxa, title={\rmntfitxatitle{#2}}]%
   \usebox{\rmntfitxabox}%
   \end{tcolorbox}%
 }

@@ -208,12 +208,15 @@ class Conv:
                 i = j + 1
                 continue
 
-            # character sheet card -> a clean Markdown block
-            mf = re.match(r"\\begin\{fitxa\}\{(.*)\}", st)
+            # character sheet card -> a clean Markdown block. An optional
+            # [heading] means the card owns its subsection (### in Markdown).
+            mf = re.match(r"\\begin\{fitxa\}(?:\[(.*?)\])?\{(.*)\}", st)
             if mf:
                 flush()
+                if mf.group(1):
+                    out.append("### " + inline(mf.group(1)))
                 j = self._find_end(lines, i, "fitxa")
-                out.extend(self._fitxa(mf.group(1), "\n".join(lines[i + 1 : j])))
+                out.extend(self._fitxa(mf.group(2), "\n".join(lines[i + 1 : j])))
                 i = j + 1
                 continue
 

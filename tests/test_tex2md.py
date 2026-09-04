@@ -89,6 +89,16 @@ def test_fitxa_card_to_markdown():
     assert md[-1].startswith("*2d6")
 
 
+def test_fitxa_optional_heading_becomes_subsection():
+    src = ("\\begin{fitxa}[Rosella \\emph{(del narrador)}]{Rosella}\n"
+           "\\stats{1}{2}{0}\n"
+           "\\vitals{10}{8}{0}\n"
+           "\\end{fitxa}")
+    md = blocks(src)
+    assert md[0] == "### Rosella *(del narrador)*"
+    assert md[1] == "**Rosella**"
+
+
 def test_nested_list_indents_and_no_env_leak():
     src = ("\\begin{enumerate}\n"
            "\\item Un\n"
