@@ -1,0 +1,113 @@
+"""The document model: format-agnostic typed nodes.
+
+Two layers: inline *runs* (spans of text with styling) and block-level *nodes*.
+A Document is an ordered list of blocks. Renderers pattern-match on these types,
+so keep them plain data (dataclasses, no rendering logic here).
+
+The set is Remenuts-driven: it covers exactly the constructs the books use
+(prose, headings, the three callout boxes, lists, small tables, floor plans,
+character-sheet verbatim, and the layout primitives needed for a print-faithful
+DOCX/ODF: page/column breaks and multi-column sections). Add nodes when a real
+need appears.
+"""
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+
+# --- inline runs -----------------------------------------------------------
+@dataclass
+class Text:
+    text: str
+
+
+@dataclass
+class Bold:
+    children: List["object"]
+
+
+@dataclass
+class Italic:
+    children: List["object"]
+
+
+@dataclass
+class Styled:
+    """A named character style (e.g. "PNJ" for a character name)."""
+    name: str
+    children: List["object"]
+
+
+# --- block nodes -----------------------------------------------------------
+@dataclass
+class Heading:
+    level: int          # 1 = book title, 2 = section, 3/4 = deeper
+    runs: List[object]
+
+
+@dataclass
+class Paragraph:
+    runs: List[object]
+
+
+@dataclass
+class ListItem:
+    blocks: List[object]        # Paragraph and/or nested ListBlock
+    label: Optional[str] = None  # description-list label (the "trets" style)
+
+
+@dataclass
+class ListBlock:
+    ordered: bool
+    items: List[ListItem]
+
+
+@dataclass
+class Table:
+    rows: List[List[List[object]]]   # rows of cells of runs; rows[0] is header
+
+
+@dataclass
+class Callout:
+    kind: str                   # "veualta" | "apuntador" | "cita"
+    blocks: List[object]
+    number: Optional[int] = None  # the circled index on a veualta box
+
+
+@dataclass
+class Planol:
+    """A floor plan, twinned assets/planols/<name>.{txt,svg}. The renderer
+    chooses the representation (ASCII for Markdown, image for DOCX/ODF)."""
+    name: str
+
+
+@dataclass
+class CodeBlock:
+    text: str
+
+
+@dataclass
+class Image:
+    path: str
+    width_cm: Optional[float] = None
+
+
+@dataclass
+class PageBreak:
+    pass
+
+
+@dataclass
+class ColumnBreak:
+    pass
+
+
+@dataclass
+class ColumnSection:
+    """A region typeset in `ncols` newspaper columns (the zine reglament)."""
+    ncols: int
+    blocks: List[object]
+
+
+@dataclass
+class Document:
+    blocks: List[object] = field(default_factory=list)

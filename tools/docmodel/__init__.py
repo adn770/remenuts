@@ -1,0 +1,19 @@
+"""docmodel — a format-agnostic document model plus renderers.
+
+A LaTeX frontend (the Remenuts controlled macro vocabulary) parses into this
+model; renderers walk it to Markdown, DOCX and ODF. The model is deliberately
+small and driven by what the Remenuts books actually use; extend it when a real
+need appears, not before.
+"""
+from .model import (
+    Text, Bold, Italic, Styled,
+    Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
+    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Document,
+)
+
+__all__ = [
+    "Text", "Bold", "Italic", "Styled",
+    "Heading", "Paragraph", "ListItem", "ListBlock", "Table", "Callout",
+    "Planol", "CodeBlock", "Image", "PageBreak", "ColumnBreak",
+    "ColumnSection", "Document",
+]
