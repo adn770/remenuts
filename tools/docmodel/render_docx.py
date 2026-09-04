@@ -96,6 +96,8 @@ def _render_list(doc, node, level=1, paras=None):
         p.paragraph_format.first_line_indent = Mm(-4)
         p.paragraph_format.space_after = Mm(0.2 if _ZINE[0] else 0.5)
         p.paragraph_format.keep_together = True   # an item never splits mid-item
+        if _ZINE[0]:
+            p.paragraph_format.line_spacing = 1.0
         sink.append(p)
         if item.label:                      # trets: bold label then body
             marks = [p.add_run("• "), p.add_run(item.label + " ·"),
@@ -160,9 +162,10 @@ _PARSKIP = [None]
 
 # the dense zine presentation of the reglament (Annex D), mirroring
 # cls/remenuts-zine.sty: a smaller body and a tight parskip
-ZINE_PT = 9.5           # zine body size (print uses 10pt; a touch smaller here
-#                         holds the reglament on two pages as print does)
-ZINE_PARSKIP_MM = 1.1   # cls/remenuts-zine.sty parskip
+ZINE_PT = 9             # zine body size (print uses 10pt; smaller here because
+#                         Google Docs renders looser and the reglament must hold
+#                         on two pages as print does)
+ZINE_PARSKIP_MM = 0.7   # a touch under the print 1.1mm, same reason
 _ZINE = [False]
 
 
@@ -338,7 +341,9 @@ def _render_callout(doc, node):
         gc.set(qn("w:w"), str(int(_AVAIL[-1] * 567)))
     cell = table.cell(0, 0)
     cell.width = Cm(_AVAIL[-1])
-    _cell_box(cell, fill, border, compact=node.compact)
+    # the zine Exemple box is tight like print (rmntexemplebox), not a roomy body
+    tight = node.compact or (node.kind == "exemple" and _ZINE[0])
+    _cell_box(cell, fill, border, compact=tight)
     marker, color = _callout_marker(node)
     if marker:
         p = cell.paragraphs[0]
@@ -352,6 +357,16 @@ def _render_callout(doc, node):
         first = cell.paragraphs[0]
         if not first.text and len(cell.paragraphs) > 1:
             first._p.getparent().remove(first._p)
+    if node.kind == "exemple" and cell.paragraphs:
+        # the "Exemple" title: centred blue Mystery Quest, as in print
+        title = cell.paragraphs[0]
+        title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        title.paragraph_format.space_after = Pt(1)
+        for r in title.runs:
+            r.bold = False
+            r.font.name = DISPLAY_FONT
+            r.font.color.rgb = RGBColor.from_string(BLAU)
+            r.font.size = Pt(12)
     if node.compact:
         _densify_box(cell)
         # A thin paragraph after each compact box separates it from the next:
@@ -504,6 +519,8 @@ def _render_block(doc, node, after_heading=False):
         _add_runs(p, node.runs)
         if _PARSKIP[0] is not None:
             p.paragraph_format.space_after = _PARSKIP[0]
+        if _ZINE[0]:
+            p.paragraph_format.line_spacing = 1.0   # single: the dense zine body
         if after_heading:
             # a subsection whose body is a single paragraph (e.g. "La tirada")
             # must not split from its heading: keep the lead paragraph whole

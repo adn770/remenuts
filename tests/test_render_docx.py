@@ -205,3 +205,20 @@ def test_new_page_heading_has_no_space_above():
     above the section title (and wasted page room)."""
     doc = _render(Document([Heading(2, [Text("Annex D")], page_break_before=True)]))
     assert doc.paragraphs[0].paragraph_format.space_before == Pt(0)
+
+
+def test_exemple_box_title_is_centred_blue_display():
+    """In zine mode the Exemple box title is centred blue Mystery Quest, as the
+    print rmntexemplebox, not a left-aligned bold body line."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    doc = _render(Document([
+        ZineMode(True),
+        Callout("exemple", [Paragraph([Bold([Text("Exemple")])]),
+                            Paragraph([Text("La Bruna...")])]),
+    ]))
+    title = doc.tables[0].cell(0, 0).paragraphs[0]
+    assert title.alignment == WD_ALIGN_PARAGRAPH.CENTER
+    run = title.runs[0]
+    assert run.font.name == DISPLAY_FONT
+    assert str(run.font.color.rgb) == BLAU
+    assert not run.bold
