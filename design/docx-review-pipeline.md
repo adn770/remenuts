@@ -144,10 +144,22 @@ prose (print pages 1–24) essentially **faithful**, and the annexes largely so:
   two columns; Annex D reglament in two columns, Trets 2-col, Equipament 3-col
   grid, Feristeles 5-col, Exemple as a tinted box.
 
-Recent commits (git log, newest first): callout one-cell tables; Columns row
-cantSplit; annex/footer fixes + Exemple box; box shading schema order; the
-multi-column grids + Columns node; fitxa cards (incl. blank) as images; two
-scenes to `\secciogran`; the frontend-on-model rewrite; bootstrap.
+A later styling round (commit "docx: match the print styling in the review
+document") added: a **ParSkip** model node so `\setlength{\parskip}` is honoured
+(Annex C keeps its tighter density; render_md still drops it); **table headers**
+and **enumeration numbers** in the "mystic blue" display look (Mystery Quest in
+`BLAU`, as in the print `\rmntth` and enumerate labels); and **content-sized
+compact tables** for the `@{}cccc@{}` / `@{}lc@{}` tables (difficulty, bestiola)
+via `_compact_layout` (rough per-char widths, `_CH_BODY`/`_CH_HEAD`; retune those
+if a cell wraps or a table is too loose). All four verified in LibreOffice,
+PENDING a Drive export.
+
+Recent commits (git log, newest first): print-styling round (ParSkip, mystic-blue
+headers/numbers, compact tables); drop the print-only column break; pin the
+callout box indent; callout one-cell tables; Columns row cantSplit; annex/footer
+fixes + Exemple box; box shading schema order; the multi-column grids + Columns
+node; fitxa cards (incl. blank) as images; two scenes to `\secciogran`; the
+frontend-on-model rewrite; bootstrap.
 
 ## OPEN ISSUES — start here
 
