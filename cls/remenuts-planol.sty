@@ -7,8 +7,10 @@
 %                 (emitted by tools/tex2md.py; not used by the PDF build)
 %
 % The build pre-converts each SVG to build/planols/<name>.pdf with rsvg-convert
-% (see the Makefile), and \planol{<name>} drops that PDF in, centred, capped at
-% the text width, kept together on one page.
+% and then pdfcrop (see the Makefile), so the PDF carries no baked-in whitespace
+% margin; the air around a diagram is controlled here, not by the asset.
+% \planol{<name>} drops that PDF in, centred, capped at the text width, kept
+% together on one page.
 \ProvidesPackage{remenuts-planol}[2026/09/03 Remenuts planol figures]
 \RequirePackage{graphicx}
 \RequirePackage{adjustbox}
@@ -19,7 +21,11 @@
 \RequirePackage{needspace}
 \newsavebox{\rmntplanolbox}
 \newcommand{\planol}[1]{%
-  \par\vspace{4mm}%
+  % Tight, roughly symmetric air above and below (the assets are pdfcrop'd, so
+  % this \vspace plus the center environment's \topsep is the whole gap). Keep
+  % the center env's default \topsep: the tall calaix-zenital diagram only fits
+  % on its page with that glue present, so trimming it here would spill a page.
+  \par\vspace{2mm}%
   \sbox{\rmntplanolbox}{\adjustbox{max width=\linewidth}{\includegraphics{#1}}}%
   % keep the whole diagram on one page (reserve its height + a line)
   \needspace{\dimexpr\ht\rmntplanolbox+\dp\rmntplanolbox+\baselineskip\relax}%

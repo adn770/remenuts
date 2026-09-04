@@ -12,6 +12,7 @@
 
 LATEXMK  := latexmk
 RSVG     := rsvg-convert
+PDFCROP  := pdfcrop
 PY       := python3
 
 # Books that derive Markdown/ODF (prose single source).
@@ -29,7 +30,9 @@ planols: $(PLANOLS)                     ## convert the SVG planols to build/plan
 
 build/planols/%.pdf: assets/planols/%.svg
 	@mkdir -p build/planols
-	$(RSVG) -f pdf -o $@ $<
+	$(RSVG) -f pdf -o $@.tmp $<
+	$(PDFCROP) --margins 1 $@.tmp $@ >/dev/null
+	@rm -f $@.tmp
 
 # --- Book PDFs (need MacTeX; config in latexmkrc) ---------------------------
 $(BOOKS): planols
