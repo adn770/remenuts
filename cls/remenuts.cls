@@ -43,17 +43,23 @@
 
 % Glyph fallbacks: XCharter lacks the circled cue-numbers and the decorative
 % emoji used in the "La nit condensada" cross-references. The source keeps the
-% literal characters (so Markdown/ODF round-trip them); here we only fix PRINT
-% rendering — circled numbers borrow DejaVu Sans, the emoji are dropped.
+% literal characters (so Markdown/ODF carry them); here we only fix PRINT
+% rendering. Both fallback faces are vendored OFL Noto fonts (fonts/), so the
+% build needs nothing installed system-wide: circled numbers borrow Noto Sans
+% Symbols, the emoji use the monochrome Noto Emoji.
 \RequirePackage{newunicodechar}
-\newfontfamily\rmntsymbols{DejaVu Sans}
+\newfontfamily\rmntsymbols{NotoSansSymbols}[
+  Path = fonts/noto-sans-symbols/, Extension = .ttf, UprightFont = *-Regular ]
+\newfontfamily\rmntemoji{NotoEmoji}[
+  Path = fonts/noto-emoji/, Extension = .ttf, UprightFont = *-Regular,
+  Scale = MatchLowercase ]
 \newunicodechar{①}{{\rmntsymbols ①}}\newunicodechar{②}{{\rmntsymbols ②}}
 \newunicodechar{③}{{\rmntsymbols ③}}\newunicodechar{④}{{\rmntsymbols ④}}
 \newunicodechar{⑤}{{\rmntsymbols ⑤}}\newunicodechar{⑥}{{\rmntsymbols ⑥}}
 \newunicodechar{⑦}{{\rmntsymbols ⑦}}\newunicodechar{⑧}{{\rmntsymbols ⑧}}
 \newunicodechar{⑨}{{\rmntsymbols ⑨}}\newunicodechar{⑩}{{\rmntsymbols ⑩}}
 \newunicodechar{⑪}{{\rmntsymbols ⑪}}\newunicodechar{⑫}{{\rmntsymbols ⑫}}
-\newunicodechar{💬}{}\newunicodechar{🕐}{}
+\newunicodechar{💬}{{\rmntemoji 💬}}\newunicodechar{🕐}{{\rmntemoji 🕐}}
 
 % --- Colours, geometry, structure ------------------------------------------
 \RequirePackage{xcolor}

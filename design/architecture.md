@@ -93,7 +93,8 @@ Quest i la caixa d'Exemple. Es fa servir en dos llocs amb el **mateix** aspecte:
 l'Annex D de `far-complet` el crida dins d'un grup (perquè només afecti l'annex,
 en dues columnes). El convertidor `tex2md.py` sempre emet la forma plana, de
 manera que Markdown/ODF no depenen d'aquesta edició. Les fonts OFL viuen a
-`fonts/` (Crimson Text, Mystery Quest); XCharter i DejaVu venen amb TeX.
+`fonts/` (Crimson Text, Mystery Quest, Noto Sans Symbols, Noto Emoji); XCharter i
+DejaVu Sans Mono venen amb TeX.
 
 ## Cadena de build i tipografia
 
@@ -102,9 +103,10 @@ manera que Markdown/ODF no depenen d'aquesta edició. Les fonts OFL viuen a
   capçaleres; **DejaVu Sans Mono** per l'ASCII. Els knobs (colors, mides, filets)
   viuen a `cls/remenuts-tokens.tex` — canvia la maqueta AQUÍ.
 - Els números en cercle (①…) i els emoji (💬 🕐) de les referències creuades es
-  mantenen literals a la font (per al round-trip); el renderitzat d'impressió els
-  resol amb un *fallback* (`newunicodechar`: cercles via DejaVu Sans, emoji
-  ocults).
+  mantenen literals a la font (per a la derivació Markdown); el renderitzat d'impressió els
+  resol amb un *fallback* (`newunicodechar`) sobre fonts OFL Noto vendoritzades a
+  `fonts/`: cercles via **Noto Sans Symbols**, emoji via la **Noto Emoji** monocroma.
+  Cap font de sistema hi intervé.
 
 ## El convertidor
 
