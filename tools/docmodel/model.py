@@ -80,6 +80,7 @@ class Callout:
     kind: str                   # "veualta" | "apuntador" | "cita"
     blocks: List[object]
     number: Optional[int] = None  # the circled index on a veualta box
+    compact: bool = False       # the veualtamini reprint: denser body + spacing
 
 
 @dataclass

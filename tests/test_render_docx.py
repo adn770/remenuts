@@ -12,10 +12,12 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 
 from tools.docmodel import (
-    Callout, Paragraph, Text, ColumnBreak, ColumnSection, Document,
+    Callout, Paragraph, Text, ColumnBreak, ColumnSection, Columns, Document,
     Table, ListBlock, ListItem, ParSkip,
 )
-from tools.docmodel.render_docx import render_docx, CALLOUT_TBL_IND
+from tools.docmodel.render_docx import (
+    render_docx, CALLOUT_TBL_IND, COMPACT_PT, TEXT_WIDTH_CM,
+)
 from tools.docmodel.theme import BLAU, DISPLAY_FONT
 
 
@@ -98,3 +100,44 @@ def test_table_without_widths_is_content_sized():
     grid = doc.tables[0]._tbl.tblGrid.findall(qn("w:gridCol"))
     total_cm = sum(int(g.get(qn("w:w"))) for g in grid) / 567
     assert total_cm < 5      # a couple of one-char columns, nowhere near 17.6 cm
+
+
+def test_compact_callout_shrinks_the_body():
+    """A compact (veualtamini) box uses the smaller display size on its body."""
+    doc = _render(Document([Callout(
+        "veualta", [Paragraph([Text("Tira.")])], number=1, compact=True)]))
+    cell = doc.tables[0].cell(0, 0)
+    body = [r for p in cell.paragraphs for r in p.runs if r.text.strip()
+            and "💬" not in r.text]
+    assert body and all(r.font.size == Pt(COMPACT_PT) for r in body)
+
+
+def test_column_section_sizes_boxes_to_one_column():
+    """A callout inside a two-column section is sized to a single column, not the
+    full page width, so it does not overrun the gutter into the other column."""
+    doc = _render(Document([ColumnSection(
+        ncols=2,
+        blocks=[Callout("veualta", [Paragraph([Text("x")])], compact=True)])]))
+    grid = doc.tables[0]._tbl.tblGrid.findall(qn("w:gridCol"))
+    width_cm = sum(int(g.get(qn("w:w"))) for g in grid) / 567
+    assert width_cm < TEXT_WIDTH_CM / 2 + 1      # about one column wide
+
+
+def test_no_blank_paragraph_between_a_cell_table_and_its_text():
+    """python-docx appends an empty paragraph after a nested table; when more
+    content follows (the difficulty table's modificadors line) it must be
+    dropped so no blank line opens up."""
+    doc = _render(Document([Columns(ncols=2, cells=[
+        [Table(rows=[[[Text("F")]], [[Text("6")]]], widths=[None])],
+        [Table(rows=[[[Text("D")]], [[Text("1")]]], widths=[None]),
+         Paragraph([Text("modificadors")])],
+    ])]))
+    outer = doc.tables[0]
+    cell = outer.rows[0].cells[1]._tc
+    kids = list(cell.iterchildren())
+    for idx, ch in enumerate(kids[:-1]):
+        if ch.tag == qn("w:tbl"):
+            nxt = kids[idx + 1]
+            assert not (nxt.tag == qn("w:p")
+                        and not "".join(nxt.itertext()).strip()), \
+                "a blank paragraph must not sit between the table and its text"

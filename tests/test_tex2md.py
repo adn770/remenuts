@@ -70,6 +70,26 @@ def test_veualtamini_same_label_as_veualta():
     assert out[0] == "> **💬 En veu alta ③**\n>\n> Text."
 
 
+def test_veualtamini_carries_the_compact_flag():
+    # In the model the mini variant is a veualta Callout marked compact, so the
+    # DOCX can render it denser; plain veualta is not compact.
+    mini = Conv().parse_fragment(
+        "\\begin{veualtamini}[3]\nText.\n\\end{veualtamini}")[0]
+    full = Conv().parse_fragment(
+        "\\begin{veualta}[3]\nText.\n\\end{veualta}")[0]
+    assert mini.kind == "veualta" and mini.compact is True
+    assert full.compact is False
+
+
+def test_vertical_space_fillers_leave_no_empty_paragraph():
+    # \medskip / \smallskip on their own line are print-only spacing; they must
+    # not become stray empty paragraphs (which pushed the Annex C tables down).
+    from tools.docmodel import Paragraph
+    nodes = Conv().parse_fragment("Un.\n\n\\medskip\n\n\\smallskip\n\nDos.")
+    paras = [n for n in nodes if isinstance(n, Paragraph)]
+    assert len(paras) == 2                       # only "Un." and "Dos."
+
+
 def test_multicols_transparent():
     # \begin{multicols}{N} is a print-only two-column layout; it must vanish in
     # Markdown, leaving the inner blocks intact and no wrapper leftovers.

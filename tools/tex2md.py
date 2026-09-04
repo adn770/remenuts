@@ -165,6 +165,10 @@ class Conv:
         # onto the next \begin{minipage} line
         text = re.sub(r"\\(hfill|noindent)\b[ \t]*", "", text)
         text = re.sub(r"\\hspace\*?\{[^}]*\}\s*", "", text)
+        # vertical-space fillers are print-only; on their own line they otherwise
+        # became stray empty paragraphs (spurious gaps in the DOCX/Markdown)
+        text = re.sub(r"\\(medskip|smallskip|bigskip)\b[ \t]*", "", text)
+        text = re.sub(r"\\vspace\*?\{[^}]*\}\s*", "", text)
         # split single-line callouts (\begin{env}[n]BODY\end{env}) onto their
         # own lines so the body parses as a block (the Annex C mini-boxes)
         text = re.sub(
@@ -241,7 +245,8 @@ class Conv:
                                              reglaseccio)
                 kind = "veualta" if name in ("veualta", "veualtamini") else name
                 out.append(Callout(kind, blocks,
-                                   number=int(num) if num else None))
+                                   number=int(num) if num else None,
+                                   compact=name == "veualtamini"))
                 i = j + 1
                 continue
 

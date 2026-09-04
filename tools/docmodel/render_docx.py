@@ -249,7 +249,13 @@ def _callout_marker(node):
     return None, None
 
 
-def _cell_box(cell, fill, border):
+# cell padding (twips) for a normal box and the compact veualtamini reprint
+_BOX_MAR = {"top": "80", "left": "140", "bottom": "80", "right": "120"}
+_BOX_MAR_COMPACT = {"top": "60", "left": "110", "bottom": "40", "right": "90"}
+COMPACT_PT = 8.5   # veualtamini body size (print uses 8.4pt)
+
+
+def _cell_box(cell, fill, border, compact=False):
     """Turn a table cell into a callout box: a solid fill and a left accent bar,
     with a little inner padding. A cell fills continuously, unlike per-paragraph
     shading which Google Docs breaks into bands with gaps between paragraphs."""
@@ -262,14 +268,13 @@ def _cell_box(cell, fill, border):
     borders = OxmlElement("w:tcBorders")
     left = OxmlElement("w:left")
     left.set(qn("w:val"), "single")
-    left.set(qn("w:sz"), "24")
+    left.set(qn("w:sz"), "16" if compact else "24")
     left.set(qn("w:space"), "0")
     left.set(qn("w:color"), border)
     borders.append(left)
     tcPr.append(borders)
     mar = OxmlElement("w:tcMar")
-    for side, w in (("top", "80"), ("left", "140"), ("bottom", "80"),
-                    ("right", "120")):
+    for side, w in (_BOX_MAR_COMPACT if compact else _BOX_MAR).items():
         el = OxmlElement("w:" + side)
         el.set(qn("w:w"), w)
         el.set(qn("w:type"), "dxa")
@@ -310,17 +315,35 @@ def _render_callout(doc, node):
         gc.set(qn("w:w"), str(int(_AVAIL[-1] * 567)))
     cell = table.cell(0, 0)
     cell.width = Cm(_AVAIL[-1])
-    _cell_box(cell, fill, border)
+    _cell_box(cell, fill, border, compact=node.compact)
     marker, color = _callout_marker(node)
     if marker:
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        p.add_run(marker).font.color.rgb = RGBColor.from_string(color)
+        run = p.add_run(marker)
+        run.font.color.rgb = RGBColor.from_string(color)
+        if node.compact:
+            run.font.size = Pt(COMPACT_PT)
     _render_blocks(cell, node.blocks)
     if not marker:                        # drop the empty leading paragraph
         first = cell.paragraphs[0]
         if not first.text and len(cell.paragraphs) > 1:
             first._p.getparent().remove(first._p)
+    if node.compact:                      # densify: smaller body, tighter lines
+        _densify_box(cell)
+
+
+def _densify_box(cell):
+    """Shrink a compact (veualtamini) box: smaller body font and tight spacing,
+    so the nine Annex C read-aloud reprints fit two-up on the page as in print."""
+    for p in cell.paragraphs:
+        pf = p.paragraph_format
+        pf.space_before = Pt(0)
+        pf.space_after = Pt(1)
+        pf.line_spacing = 1.0
+        for run in p.runs:
+            if run.font.size is None:
+                run.font.size = Pt(COMPACT_PT)
 
 
 # --- misc blocks -----------------------------------------------------------
@@ -361,21 +384,38 @@ def _set_cols(section, num):
     cols.set(qn("w:space"), "360")
 
 
+_COL_GUTTER_CM = 360 / 567    # the w:cols space (360 twips), matching _set_cols
+
+
 def _render_column_section(doc, node):
     doc.add_section(WD_SECTION.CONTINUOUS)
     _set_cols(doc.sections[-1], node.ncols)
+    # size boxes/tables inside to ONE column, not the full page width: a
+    # full-width callout table in a multi-column section overran the gutter and
+    # overlapped the other column (the Annex C read-aloud reprints)
+    col_w = (_AVAIL[-1] - _COL_GUTTER_CM * (node.ncols - 1)) / node.ncols
+    _AVAIL.append(col_w)
     _render_blocks(doc, node.blocks)
+    _AVAIL.pop()
     doc.add_section(WD_SECTION.CONTINUOUS)
     _set_cols(doc.sections[-1], 1)
 
 
 def _render_cell(cell, blocks):
-    """Render blocks into a table cell, then drop the empty leading paragraph
-    python-docx inserts in a fresh cell."""
+    """Render blocks into a table cell, then tidy the empty paragraphs
+    python-docx inserts: the leading one in a fresh cell, and the one it appends
+    after a nested table (a cell must not end with a table) when more content
+    follows it, which otherwise left a blank line between the difficulty table
+    and its modificadors paragraph."""
     _render_blocks(cell, blocks)
     first = cell.paragraphs[0]
     if not first.text and len(cell.paragraphs) > 1:
         first._p.getparent().remove(first._p)
+    children = list(cell._tc.iterchildren())
+    for idx, ch in enumerate(children[:-1]):     # never the last child
+        if (ch.tag == qn("w:p") and not "".join(ch.itertext()).strip()
+                and idx > 0 and children[idx - 1].tag == qn("w:tbl")):
+            ch.getparent().remove(ch)
 
 
 def _render_columns(doc, node):
