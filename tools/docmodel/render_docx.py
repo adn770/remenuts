@@ -311,6 +311,8 @@ def _render_columns(doc, node):
     cell_w = avail / n
     for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
         gc.set(qn("w:w"), str(int(cell_w * 567)))
+    for row in table.rows:                # a grid row stays whole (no mid-split)
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     for idx, cell_blocks in enumerate(node.cells):
         _AVAIL.append(cell_w)           # tables inside size to the cell
         _render_cell(table.cell(idx // n, idx % n), cell_blocks)
