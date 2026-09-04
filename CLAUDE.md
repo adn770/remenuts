@@ -12,7 +12,9 @@ adventure carries the rules as Annex D in the same two-column zine presentation.
 Inspired by `~/src/beb`. Author: Josep "Jep" Torra.
 
 The original export lives OUTSIDE the repo at `~/src/remenuts/El_Far_de_la_Cuina_v12.md`
-(the conversion source and the fidelity ground truth) with its sample PDF.
+(the historical conversion source for the initial port) with its sample PDF. The
+LaTeX under `content/` is now the sole source of truth; the export is kept only for
+reference.
 
 ## Golden rules
 
@@ -85,11 +87,6 @@ pytest; `make planols` converts the SVGs; `make clean` / `realclean`.
 - `tools/tex2md.py` — LaTeX → Markdown converter (then pandoc → ODF). A directed
   parser of the CONTROLLED macro vocabulary, not general LaTeX. `--all` /
   `--format {md,odf}`. Add a rule here when you add a content macro.
-- **Fidelity check.** Compare the generated `build/<book>.md` against the
-  original `~/src/remenuts/El_Far_de_la_Cuina_v12.md` at word level (strip
-  markup, collapse whitespace). ~0.999 similarity; residual diffs are intended
-  (version number, reglament list formatting). This is the safety net for the
-  port — use it after any content or converter change.
 
 ## Interaction
 

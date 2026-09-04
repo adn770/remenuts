@@ -106,15 +106,15 @@ manera que Markdown/ODF no depenen d'aquesta edició. Les fonts OFL viuen a
   resol amb un *fallback* (`newunicodechar`: cercles via DejaVu Sans, emoji
   ocults).
 
-## El convertidor i la xarxa de fidelitat
+## El convertidor
 
 `tex2md.py` és un parser dirigit del vocabulari-macro **controlat** (no LaTeX
 general): llegeix un màster, en segueix la llista de `\input` en ordre i emet
 Markdown; després pandoc en fa l'ODF. Com que controlem el joc de macros, un
 parser amb concordança de claus n'hi ha prou.
 
-**Comprovació de fidelitat (round-trip):** el Markdown generat es compara paraula
-a paraula amb l'export `.md` original. La v13 arriba a ~0,999 de similitud amb la
-v12; les diferències residuals són intencionades (número de versió, format de les
-llistes del reglament). Aquesta comparació és la que va detectar i permetre
-corregir els requadres mal classificats durant el port inicial.
+Durant el port inicial, el Markdown generat es comparava paraula a paraula amb
+l'export v12 per detectar regressions (va servir per corregir requadres mal
+classificats). Ara que el LaTeX és l'única font de veritat, aquesta comprovació
+ja no s'aplica: la garantia són els tests unitaris del convertidor
+(`tests/test_tex2md.py`, `make test`).
