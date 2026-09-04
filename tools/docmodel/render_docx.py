@@ -214,12 +214,31 @@ def _cell_box(cell, fill, border):
     tcPr.append(mar)
 
 
+# A word-processor draws a table's left border to the LEFT of its content by the
+# cell's left margin, and Google Docs adds an implicit negative w:tblInd on top,
+# so a callout box (a one-cell table) hangs into the page margin, left of the
+# body text. This indent pushes the box right so its accent bar/fill left edge
+# lands on the body-text left margin, like the print PDF. Measured against
+# LibreOffice (the local proxy); confirm on the next Drive export.
+CALLOUT_TBL_IND = 170   # twips (~0.30 cm)
+
+
+def _set_tbl_ind(table, twips):
+    """Pin the table's left edge to a known indent (see CALLOUT_TBL_IND)."""
+    tblPr = table._tbl.tblPr
+    ind = OxmlElement("w:tblInd")
+    ind.set(qn("w:w"), str(twips))
+    ind.set(qn("w:type"), "dxa")
+    tblPr.append(ind)
+
+
 def _render_callout(doc, node):
     """A callout is a one-cell borderless table so the fill is one continuous
     box (marker top-right, then the body)."""
     fill, border = CALLOUTS[node.kind]
     table = doc.add_table(rows=1, cols=1)
     table.autofit = False
+    _set_tbl_ind(table, CALLOUT_TBL_IND)
     tbl_borders = OxmlElement("w:tblBorders")
     for tag in ("top", "bottom", "left", "right", "insideV", "insideH"):
         tbl_borders.append(_border(tag, "none", "auto"))
