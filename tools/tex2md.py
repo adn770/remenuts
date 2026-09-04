@@ -491,7 +491,7 @@ class Conv:
     def _table(self, text):
         m = re.search(r"\\begin\{tabular\}\s*", text)
         # the column preamble is a balanced { ... } group (contains p{..} etc.)
-        _, after = _group(text, text.index("{", m.end() - 1))
+        preamble, after = _group(text, text.index("{", m.end() - 1))
         body = text[after : text.index(r"\end{tabular}")]
         body = re.sub(r"\\(top|mid|bottom)rule", "", body)
         rows = []
@@ -500,7 +500,17 @@ class Conv:
             if not chunk:
                 continue
             rows.append([parse_inline(c.strip()) for c in chunk.split("&")])
-        return Table(rows) if rows else None
+        return Table(rows, self._colwidths(preamble)) if rows else None
+
+    def _colwidths(self, preamble):
+        """Column widths as fractions of the text width, from p/L/R{X\\linewidth}
+        specs; l/c/r columns are None (share the remainder)."""
+        spec = re.sub(r"@\{[^}]*\}", "", preamble)
+        widths = []
+        for _letter, brace in re.findall(r"([A-Za-z])(\{[^}]*\})?", spec):
+            frac = re.search(r"([0-9.]+)\\linewidth", brace) if brace else None
+            widths.append(float(frac.group(1)) if frac else None)
+        return widths
 
 
 # --------------------------------------------------------------- master ----

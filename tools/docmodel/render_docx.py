@@ -14,7 +14,7 @@ from docx.enum.section import WD_SECTION
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Mm, RGBColor
+from docx.shared import Cm, Mm, Pt, RGBColor
 
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
@@ -126,15 +126,44 @@ def _style_table(table):
         cell._tc.get_or_add_tcPr().append(tcb)
 
 
+TEXT_WIDTH_CM = 17.6   # A4 210mm minus the 17mm side margins
+
+
+def _fixed_layout(table, ncol, widths):
+    """Fixed column widths matching the LaTeX proportions, so wide columns do
+    not collapse (which made cells wrap and the table grow tall). autofit=False
+    switches the table to fixed layout, which reads the tblGrid widths."""
+    table.autofit = False
+    table.allow_autofit = False
+    fr = list(widths) if (widths and len(widths) == ncol) else [None] * ncol
+    known = sum(w for w in fr if w)
+    miss = [i for i, w in enumerate(fr) if not w]
+    for i in miss:
+        fr[i] = max(0.0, 1.0 - known) / len(miss) if miss else 1.0 / ncol
+    total = int(TEXT_WIDTH_CM * 567)   # text width in twips (567 twips/cm)
+    grid = table._tbl.tblGrid.findall(qn("w:gridCol"))
+    for ci in range(ncol):
+        w = int(total * fr[ci])
+        if ci < len(grid):
+            grid[ci].set(qn("w:w"), str(w))
+        for cell in table.columns[ci].cells:
+            cell.width = Cm(TEXT_WIDTH_CM * fr[ci])
+
+
 def _render_table(doc, node):
     ncol = max(len(r) for r in node.rows)
     table = doc.add_table(rows=len(node.rows), cols=ncol)
     _style_table(table)
+    _fixed_layout(table, ncol, node.widths)
     for ri, row in enumerate(node.rows):
         for ci in range(ncol):
+            cell = table.cell(ri, ci)
+            para = cell.paragraphs[0]
+            para.paragraph_format.space_before = Pt(0)
+            para.paragraph_format.space_after = Pt(0)
             if ci < len(row):
-                _add_runs(table.cell(ri, ci).paragraphs[0], row[ci],
-                          bold=(ri == 0), color=BLAU if ri == 0 else None)
+                _add_runs(para, row[ci], bold=(ri == 0),
+                          color=BLAU if ri == 0 else None)
 
 
 # --- callouts (shaded left-bar box, emoji marker top-right) ----------------

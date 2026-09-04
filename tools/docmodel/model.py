@@ -71,6 +71,8 @@ class ListBlock:
 @dataclass
 class Table:
     rows: List[List[List[object]]]   # rows of cells of runs; rows[0] is header
+    widths: Optional[List[float]] = None   # column widths as fractions of text
+
 
 
 @dataclass
