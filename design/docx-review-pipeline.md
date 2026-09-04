@@ -151,13 +151,17 @@ scenes to `\secciogran`; the frontend-on-model rewrite; bootstrap.
 
 ## OPEN ISSUES — start here
 
-1. **All callout boxes stick out to the LEFT of the body text.** NEW, top
-   priority. Cause: a docx table's default `w:tblInd` (~ -108 twips) plus the
-   cell's default left margin put the cell's left BORDER ~0.19 cm into the left
-   page margin, so every callout box (now a table) hangs left of the prose.
-   Fix in `_render_callout`: set the table indent (`w:tblInd` in `tblPr`) and/or
-   the cell left margin so the box's left edge aligns with the body-text left
-   margin. Verify in LibreOffice, then in a Drive export.
+1. **Callout boxes stuck out to the LEFT of the body text.** FIXED in
+   LibreOffice (commit "docx: pin callout box to the body-text left margin"),
+   PENDING confirmation on a Drive export. Cause: a word processor draws a
+   table's left border left of its content by the cell margin, and Google Docs
+   adds an implicit negative `w:tblInd` on top, so every callout box (a one-cell
+   table) hung ~0.19-0.30 cm into the left page margin. Fix: `_render_callout`
+   now sets an explicit `w:tblInd` (`CALLOUT_TBL_IND`, 170 twips) via
+   `_set_tbl_ind`, which puts the box's accent bar exactly on the body-text left
+   margin in LibreOffice, matching print. If the Drive export shows it over- or
+   under-shot, retune `CALLOUT_TBL_IND` (Google Docs may want a different value
+   than LibreOffice; the sweep mapping is in the commit).
 2. **"Accions perilloses i oponents" (Annex D reglaseccio) jumps to a new
    page/column with room below** — only in Google Docs, NOT reproducible in
    LibreOffice. Confirmed NOT caused by the lead-paragraph `keep_together`
