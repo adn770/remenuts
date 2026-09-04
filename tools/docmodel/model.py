@@ -137,3 +137,4 @@ class Columns:
 @dataclass
 class Document:
     blocks: List[object] = field(default_factory=list)
+    footer: str = ""        # running-footer text (book title), page number added

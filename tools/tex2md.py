@@ -346,13 +346,14 @@ class Conv:
                 i = j + 1
                 continue
 
-            # exemple owns its heading, then wraps the example prose
+            # exemple -> a tinted box titled "Exemple" (the zine example box)
             if st.startswith(r"\begin{exemple}"):
                 flush()
                 j = self._find_end(lines, i, "exemple")
-                out.append(Heading(reglvl, [Text("Exemple")]))
-                out.extend(self.parse_fragment("\n".join(lines[i + 1 : j]),
-                                               reglaseccio))
+                body = self.parse_fragment("\n".join(lines[i + 1 : j]),
+                                           reglaseccio)
+                out.append(Callout("exemple",
+                                   [Paragraph([Bold([Text("Exemple")])])] + body))
                 i = j + 1
                 continue
 
@@ -581,6 +582,8 @@ def read_master(path):
     compacte = bool(re.search(r"\\documentclass\[[^]]*\bcompacte\b[^]]*\]", text))
     my = re.search(r"\\renewcommand\{\\rmntany\}\{(\d+)\}", text)
     year = my.group(1) if my else "2022"
+    mp = re.search(r"\\rmntpeu\{(.*?)\}", text)
+    peu = re.sub(r"\s+", " ", mp.group(1)).strip() if mp else ""
     title = subtitle = ""
     mt = re.search(r"\\rmnttitle\{", text)
     if mt:
@@ -618,12 +621,12 @@ def read_master(path):
             directives.append(("para", st, None, None))
         if r"\end{multicols}" in st:
             cols = None
-    return compacte, title, subtitle, directives, year
+    return compacte, title, subtitle, directives, year, peu
 
 
 def book_document(master_path):
     """Parse a whole book master into a Document (the shared model)."""
-    compacte, title, subtitle, directives, year = read_master(master_path)
+    compacte, title, subtitle, directives, year, peu = read_master(master_path)
     conv = Conv(compacte=compacte, year=year)
     blocks = []
     if title:
@@ -639,7 +642,7 @@ def book_document(master_path):
             blocks.append(Heading(a, parse_inline(b), page_break_before=c))
         elif kind == "para":
             blocks.append(Paragraph(parse_inline(a)))
-    return Document(blocks)
+    return Document(blocks, footer=peu)
 
 
 def convert_book(master_path):

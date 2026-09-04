@@ -11,7 +11,7 @@ import os
 
 from docx import Document as DocxDocument
 from docx.enum.section import WD_SECTION
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Mm, Pt, RGBColor
@@ -161,6 +161,9 @@ def _style_table(table):
 
 
 TEXT_WIDTH_CM = 17.6   # A4 210mm minus the 17mm side margins
+# available width (cm) for the current container; a stack so tables inside a
+# Columns cell size to the cell, not the whole page
+_AVAIL = [TEXT_WIDTH_CM]
 
 
 def _fixed_layout(table, ncol, widths):
@@ -174,14 +177,17 @@ def _fixed_layout(table, ncol, widths):
     miss = [i for i, w in enumerate(fr) if not w]
     for i in miss:
         fr[i] = max(0.0, 1.0 - known) / len(miss) if miss else 1.0 / ncol
-    total = int(TEXT_WIDTH_CM * 567)   # text width in twips (567 twips/cm)
+    s = sum(fr) or 1.0                  # normalise so the table fills the width
+    fr = [f / s for f in fr]
+    avail = _AVAIL[-1]
+    total = int(avail * 567)            # available width in twips (567/cm)
     grid = table._tbl.tblGrid.findall(qn("w:gridCol"))
     for ci in range(ncol):
         w = int(total * fr[ci])
         if ci < len(grid):
             grid[ci].set(qn("w:w"), str(w))
         for cell in table.columns[ci].cells:
-            cell.width = Cm(TEXT_WIDTH_CM * fr[ci])
+            cell.width = Cm(avail * fr[ci])
 
 
 def _render_table(doc, node):
@@ -304,6 +310,7 @@ def _render_columns(doc, node):
     """A fixed grid (side-by-side tables, the equipament grid): a borderless
     table filled row-major."""
     n = node.ncols
+    avail = _AVAIL[-1]
     nrows = (len(node.cells) + n - 1) // n
     table = doc.add_table(rows=nrows, cols=n)
     table.autofit = False
@@ -311,24 +318,22 @@ def _render_columns(doc, node):
     for tag in ("top", "bottom", "left", "right", "insideV", "insideH"):
         borders.append(_border(tag, "none", "auto"))
     table._tbl.tblPr.append(borders)
-    w = int(TEXT_WIDTH_CM * 567 / n)
+    cell_w = avail / n
     for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
-        gc.set(qn("w:w"), str(w))
+        gc.set(qn("w:w"), str(int(cell_w * 567)))
     for idx, cell_blocks in enumerate(node.cells):
+        _AVAIL.append(cell_w)           # tables inside size to the cell
         _render_cell(table.cell(idx // n, idx % n), cell_blocks)
+        _AVAIL.pop()
 
 
 # --- dispatch --------------------------------------------------------------
 def _render_blocks(doc, blocks):
-    """Render a sequence, tracking the previous node so a paragraph that leads a
-    subsection (right after a heading) can be kept whole with it."""
-    prev = None
     for b in blocks:
-        _render_block(doc, b, after_heading=isinstance(prev, Heading))
-        prev = b
+        _render_block(doc, b)
 
 
-def _render_block(doc, node, after_heading=False):
+def _render_block(doc, node):
     if isinstance(node, Heading):
         p = doc.add_paragraph(style=HEADING_STYLE.get(node.level, "Heading 3"))
         if node.page_break_before:
@@ -338,12 +343,7 @@ def _render_block(doc, node, after_heading=False):
         p.paragraph_format.keep_with_next = True
         _add_runs(p, node.runs)
     elif isinstance(node, Paragraph):
-        p = doc.add_paragraph()
-        _add_runs(p, node.runs)
-        if after_heading:
-            # a subsection whose body is a single paragraph (e.g. "La tirada")
-            # must not split from its heading: keep the lead paragraph whole
-            p.paragraph_format.keep_together = True
+        _add_runs(doc.add_paragraph(), node.runs)
     elif isinstance(node, ListBlock):
         # glue the paragraph that introduces the list (and thus its heading) to
         # the list, so heading + intro + list jump together as one section
@@ -380,9 +380,49 @@ def _setup_page(doc):
     sec.left_margin, sec.right_margin = Mm(17), Mm(17)
 
 
+def _page_field():
+    """A PAGE field with a small grey cached value."""
+    fld = OxmlElement("w:fldSimple")
+    fld.set(qn("w:instr"), "PAGE")
+    r = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    for tag, val in (("w:sz", "16"), ("w:color", "999999")):
+        el = OxmlElement(tag)
+        el.set(qn("w:val"), val)
+        rpr.append(el)
+    r.append(rpr)
+    t = OxmlElement("w:t")
+    t.text = "1"
+    r.append(t)
+    fld.append(r)
+    return fld
+
+
+def _add_footer(doc, text):
+    """A running footer on every section: title left, page number right."""
+    # the default Footer style has a centre tab that would catch our \t; drop it
+    if "Footer" in doc.styles:
+        fpPr = doc.styles["Footer"]._element.find(qn("w:pPr"))
+        ftabs = fpPr.find(qn("w:tabs")) if fpPr is not None else None
+        if ftabs is not None:
+            fpPr.remove(ftabs)
+    for section in doc.sections:
+        section.footer.is_linked_to_previous = False
+        p = section.footer.paragraphs[0]
+        p.text = ""
+        p.paragraph_format.tab_stops.add_tab_stop(Cm(TEXT_WIDTH_CM),
+                                                  WD_TAB_ALIGNMENT.RIGHT)
+        run = p.add_run(text + "\t")
+        run.font.size = Pt(8)
+        run.font.color.rgb = RGBColor.from_string("999999")
+        p._p.append(_page_field())
+
+
 def render_docx(document, out_path):
     doc = DocxDocument()
     apply_theme(doc)
     _setup_page(doc)
     _render_blocks(doc, document.blocks)
+    if document.footer:
+        _add_footer(doc, document.footer)
     doc.save(out_path)

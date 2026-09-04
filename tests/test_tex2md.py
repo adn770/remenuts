@@ -230,9 +230,9 @@ def test_graella_is_transparent():
     assert blocks(src)[0] == "**1 · X:** 1 a · 2 b."
 
 
-def test_exemple_owns_its_heading():
+def test_exemple_is_a_titled_box():
     src = "\\begin{exemple}\nUn \\emph{exemple} clar.\n\\end{exemple}"
-    assert blocks(src) == ["## Exemple", "Un *exemple* clar."]
+    assert blocks(src) == ["> **Exemple**\n>\n> Un *exemple* clar."]
 
 
 # ------------------------------------------------------------- profile -----

@@ -19,6 +19,7 @@ CALLOUTS = {              # kind -> (fill, border)
     "veualta": ("EEF3F9", "3A6EA8"),
     "apuntador": ("E0F1EE", "1E8A80"),
     "cita": ("EBF3E4", "55923F"),
+    "exemple": ("EAF1FC", "A9C6F2"),
 }
 MONO_FONS = "FBFAF7"
 
@@ -27,7 +28,8 @@ DISPLAY_FONT = "Mystery Quest"
 MONO_FONT = "Roboto Mono"
 
 # model Callout.kind -> Word style name
-CALLOUT_STYLE = {"veualta": "VeuAlta", "apuntador": "Apuntador", "cita": "Cita"}
+CALLOUT_STYLE = {"veualta": "VeuAlta", "apuntador": "Apuntador",
+                 "cita": "Cita", "exemple": "Exemple"}
 FITXA_STYLE = "Fitxa"
 
 
