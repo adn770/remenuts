@@ -40,7 +40,7 @@ sys.path.insert(0, ROOT)  # so `tools.docmodel` resolves when run as a script
 from tools.docmodel import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    ColumnBreak, ColumnSection, Columns, Document,
+    ColumnBreak, ParSkip, ColumnSection, Columns, Document,
 )
 from tools.docmodel.render_md import render_document
 
@@ -155,7 +155,10 @@ class Conv:
         text = text.replace(r"\rmntany", self.year)
         # drop layout-only directives that carry a braced argument
         text = re.sub(r"\\needspace\*?\{[^}]*\}\s*", "", text)
-        text = re.sub(r"\\setlength\{[^}]*\}\{[^}]*\}\s*", "", text)
+        # \parskip changes are kept as ParSkip nodes (the DOCX honours them, like
+        # print); every other \setlength is print-only layout and dropped
+        text = re.sub(r"\\setlength\{(?!\\parskip\})[^}]*\}\{[^}]*\}\s*", "",
+                      text)
         # fillers are print-only; minipage/multicols/graella are handled as
         # layout nodes in the loop below (side-by-side / multi-column grids).
         # only horizontal space, so \end{minipage}\hfill<newline> does not merge
@@ -185,6 +188,14 @@ class Conv:
 
             if st == "":
                 flush()
+                i += 1
+                continue
+
+            # inter-paragraph spacing (Annex C tightens it, then restores it)
+            mp = re.match(r"\\setlength\{\\parskip\}\{([0-9.]+)mm", st)
+            if mp:
+                flush()
+                out.append(ParSkip(float(mp.group(1))))
                 i += 1
                 continue
 

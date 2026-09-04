@@ -119,6 +119,15 @@ class ColumnBreak:
 
 
 @dataclass
+class ParSkip:
+    """A change to the inter-paragraph spacing, mirroring the LaTeX
+    `\\setlength{\\parskip}{<mm>mm}` in the source (Annex C tightens it to fit a
+    dense reference on one opening, then restores the book default). Print-only
+    renderers drop it; the DOCX renderer applies it to following paragraphs."""
+    mm: float
+
+
+@dataclass
 class ColumnSection:
     """A region typeset in `ncols` newspaper columns (the zine reglament)."""
     ncols: int

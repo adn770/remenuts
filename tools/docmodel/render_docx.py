@@ -19,11 +19,11 @@ from docx.shared import Cm, Mm, Pt, RGBColor
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Columns,
+    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ColumnSection, Columns,
 )
 from .naming import fitxa_slug
 from .theme import (apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU,
-                    PNJ_BLAU)
+                    PNJ_BLAU, DISPLAY_FONT)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLANOLS_PNG = os.path.join(ROOT, "build", "planols")
@@ -36,7 +36,7 @@ TABLE_RULE = "BACCE7"   # ~30% tint of the title blue, matching the print rules
 
 # --- inline ----------------------------------------------------------------
 def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
-              color=None):
+              color=None, font_name=None):
     for r in runs:
         if isinstance(r, Text):
             run = paragraph.add_run(r.text)
@@ -48,10 +48,14 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
                 run.style = char_style
             if color:
                 run.font.color.rgb = RGBColor.from_string(color)
+            if font_name:
+                run.font.name = font_name
         elif isinstance(r, Bold):
-            _add_runs(paragraph, r.children, True, italic, char_style, color)
+            _add_runs(paragraph, r.children, True, italic, char_style, color,
+                      font_name)
         elif isinstance(r, Italic):
-            _add_runs(paragraph, r.children, bold, True, char_style, color)
+            _add_runs(paragraph, r.children, bold, True, char_style, color,
+                      font_name)
         elif isinstance(r, Styled):
             # PNJ names: DIRECT bold+blue, not a character style. Google Docs
             # drops custom character styles on import, so direct formatting is
@@ -86,8 +90,14 @@ def _render_list(doc, node, level=1, paras=None):
             p.add_run("• ")
             p.add_run(item.label + " ·").bold = True
             p.add_run(" ")
+        elif node.ordered:
+            # enumeration numbers in the "mystic blue" display look, matching the
+            # print label (\textcolor{rmntBlau}{\rmntdisplayfont\arabic*.})
+            run = p.add_run(f"{n}. ")
+            run.font.color.rgb = RGBColor.from_string(BLAU)
+            run.font.name = DISPLAY_FONT
         else:
-            p.add_run(f"{n}. " if node.ordered else "• ")
+            p.add_run("• ")
         for b in item.blocks:
             if isinstance(b, Paragraph):
                 _add_runs(p, b.runs)
@@ -129,14 +139,64 @@ TEXT_WIDTH_CM = 17.6   # A4 210mm minus the 17mm side margins
 # Columns cell size to the cell, not the whole page
 _AVAIL = [TEXT_WIDTH_CM]
 
+BOOK_PARSKIP_MM = 2.4   # cls/remenuts.cls default; the Normal style's space_after
+# the current inter-paragraph space (a ParSkip override, or None = style default)
+_PARSKIP = [None]
 
-def _fixed_layout(table, ncol, widths):
+
+def _runs_len(runs):
+    """Rough character count of a cell's text, recursing into styled runs."""
+    n = 0
+    for r in runs:
+        if isinstance(r, Text):
+            n += len(r.text)
+        elif isinstance(r, (Bold, Italic, Styled)):
+            n += _runs_len(r.children)
+    return n
+
+
+# rough glyph advance (cm) at the body size: the display header font is wider
+_CH_BODY = 0.20
+_CH_HEAD = 0.32
+_CELL_PAD_CM = 0.5    # cell horizontal padding plus a little slack
+
+
+def _compact_layout(table, ncol, rows):
+    """Size each column to its widest cell (the print @{}cccc@{} / @{}lc@{}
+    tables have no column fractions), left-aligned and compact, instead of
+    stretching to fill the container. Capped at the available width."""
+    table.autofit = False
+    table.allow_autofit = False
+    avail = _AVAIL[-1]
+    colcm = []
+    for ci in range(ncol):
+        best = 0.0
+        for ri, row in enumerate(rows):
+            if ci < len(row):
+                ch = _CH_HEAD if ri == 0 else _CH_BODY
+                best = max(best, _runs_len(row[ci]) * ch)
+        colcm.append(min(avail, best + _CELL_PAD_CM))
+    if sum(colcm) > avail:                 # content overflows: fall back to fill
+        s = sum(colcm) or 1.0
+        colcm = [avail * c / s for c in colcm]
+    grid = table._tbl.tblGrid.findall(qn("w:gridCol"))
+    for ci in range(ncol):
+        if ci < len(grid):
+            grid[ci].set(qn("w:w"), str(int(colcm[ci] * 567)))
+        for cell in table.columns[ci].cells:
+            cell.width = Cm(colcm[ci])
+
+
+def _fixed_layout(table, ncol, widths, rows):
     """Fixed column widths matching the LaTeX proportions, so wide columns do
     not collapse (which made cells wrap and the table grow tall). autofit=False
     switches the table to fixed layout, which reads the tblGrid widths."""
+    fr = list(widths) if (widths and len(widths) == ncol) else [None] * ncol
+    if not any(fr):
+        _compact_layout(table, ncol, rows)
+        return
     table.autofit = False
     table.allow_autofit = False
-    fr = list(widths) if (widths and len(widths) == ncol) else [None] * ncol
     known = sum(w for w in fr if w)
     miss = [i for i, w in enumerate(fr) if not w]
     for i in miss:
@@ -162,7 +222,7 @@ def _render_table(doc, node):
     ncol = max(len(r) for r in node.rows)
     table = doc.add_table(rows=len(node.rows), cols=ncol)
     _style_table(table)
-    _fixed_layout(table, ncol, node.widths)
+    _fixed_layout(table, ncol, node.widths, node.rows)
     for row in table.rows:                    # rows do not split mid-row
         row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     for ri, row in enumerate(node.rows):
@@ -172,8 +232,11 @@ def _render_table(doc, node):
             para.paragraph_format.space_before = Pt(0)
             para.paragraph_format.space_after = Pt(0)
             if ci < len(row):
+                # the header row is the "mystic blue" display look: Mystery
+                # Quest in blue, matching the print \rmntth headers
                 _add_runs(para, row[ci], bold=(ri == 0),
-                          color=BLAU if ri == 0 else None)
+                          color=BLAU if ri == 0 else None,
+                          font_name=DISPLAY_FONT if ri == 0 else None)
 
 
 # --- callouts (shaded left-bar box, emoji marker top-right) ----------------
@@ -358,6 +421,8 @@ def _render_block(doc, node, after_heading=False):
     elif isinstance(node, Paragraph):
         p = doc.add_paragraph()
         _add_runs(p, node.runs)
+        if _PARSKIP[0] is not None:
+            p.paragraph_format.space_after = _PARSKIP[0]
         if after_heading:
             # a subsection whose body is a single paragraph (e.g. "La tirada")
             # must not split from its heading: keep the lead paragraph whole
@@ -387,6 +452,11 @@ def _render_block(doc, node, after_heading=False):
         # too. Honouring it forced a heading to a new column with a big gap below
         # in Google Docs, so let the two-column section flow naturally instead.
         pass
+    elif isinstance(node, ParSkip):
+        # tighten (or restore) the space below following paragraphs, mirroring
+        # the LaTeX \parskip; the book default maps back to the style's spacing
+        _PARSKIP[0] = (None if abs(node.mm - BOOK_PARSKIP_MM) < 0.05
+                       else Pt(node.mm * 72 / 25.4))
     elif isinstance(node, ColumnSection):
         _render_column_section(doc, node)
     elif isinstance(node, Columns):
@@ -443,6 +513,7 @@ def render_docx(document, out_path):
     doc = DocxDocument()
     apply_theme(doc)
     _setup_page(doc)
+    _PARSKIP[0] = None                       # reset the inter-paragraph override
     _render_blocks(doc, document.blocks)
     if document.footer:
         _add_footer(doc, document.footer)

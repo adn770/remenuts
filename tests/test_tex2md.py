@@ -167,6 +167,19 @@ def test_setlength_layout_directive_dropped():
     assert out == ["Un paràgraf."]
 
 
+def test_parskip_becomes_a_node_other_setlength_dropped():
+    # \parskip is kept as a ParSkip node (the DOCX honours it, like print); any
+    # other \setlength is print-only layout and vanishes.
+    from tools.docmodel import ParSkip
+    nodes = Conv().parse_fragment(
+        r"\setlength{\parskip}{1.6mm plus 0.3mm minus 0.3mm}" "\n\n" "Text."
+        "\n\n" r"\setlength{\textwidth}{10cm}")
+    skips = [n for n in nodes if isinstance(n, ParSkip)]
+    assert len(skips) == 1 and skips[0].mm == 1.6
+    # only the ParSkip and the paragraph survive; the \textwidth one is dropped
+    assert [type(n).__name__ for n in nodes] == ["ParSkip", "Paragraph"]
+
+
 def test_minipage_side_by_side_tables_unwrapped():
     # Side-by-side minipages are a print-only layout; the converter unwraps them
     # so the tables inside still convert (stacked), with no wrapper leftovers.

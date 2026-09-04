@@ -16,7 +16,7 @@ CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}  # 1 -> ①
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Columns,
+    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ColumnSection, Columns,
 )
 
 
@@ -117,7 +117,7 @@ def render_blocks(blocks):
     (breaks) drop out; a ColumnSection unwraps to its inner blocks stacked."""
     out = []
     for b in blocks:
-        if isinstance(b, (PageBreak, ColumnBreak)):
+        if isinstance(b, (PageBreak, ColumnBreak, ParSkip)):
             continue
         if isinstance(b, (ColumnSection, Fitxa)):
             out.extend(render_blocks(b.blocks))

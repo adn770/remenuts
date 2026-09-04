@@ -8,12 +8,13 @@ need appears, not before.
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Columns, Document,
+    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ColumnSection, Columns,
+    Document,
 )
 
 __all__ = [
     "Text", "Bold", "Italic", "Styled", "LineBreak",
     "Heading", "Paragraph", "ListItem", "ListBlock", "Table", "Callout",
     "Planol", "Fitxa", "CodeBlock", "Image", "PageBreak", "ColumnBreak",
-    "ColumnSection", "Columns", "Document",
+    "ParSkip", "ColumnSection", "Columns", "Document",
 ]
