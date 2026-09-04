@@ -108,6 +108,8 @@ def parse_inline(s):
                     flush()
                     runs.append(LineBreak())
                     i += 2
+                    while i < len(s) and s[i] in " \t\n":   # eat the line's indent
+                        i += 1
                 else:                                  # unknown control word
                     m2 = re.match(r"\\[a-zA-Z]+\s*", s[i:])
                     i += m2.end() if m2 else 1
