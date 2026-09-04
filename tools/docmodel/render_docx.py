@@ -286,6 +286,10 @@ def _render_block(doc, node):
     elif isinstance(node, Paragraph):
         _add_runs(doc.add_paragraph(), node.runs)
     elif isinstance(node, ListBlock):
+        # glue the paragraph that introduces the list (and thus its heading) to
+        # the list, so heading + intro + list jump together as one section
+        if doc.paragraphs:
+            doc.paragraphs[-1].paragraph_format.keep_with_next = True
         _render_list(doc, node)
     elif isinstance(node, Table):
         _render_table(doc, node)
