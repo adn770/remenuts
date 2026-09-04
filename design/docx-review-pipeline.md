@@ -164,40 +164,51 @@ sized to **one column** (`_render_column_section` pushes the column width on
 the empty paragraph python-docx appends after a nested-cell table is dropped when
 content follows (the difficulty-table modificadors gap); and the frontend strips
 `\medskip`/`\smallskip`/`\bigskip`/`\vspace` (stray empty paragraphs, one of
-which pushed the tables to the next page). Verified in LibreOffice, PENDING a
-Drive export.
+which pushed the tables to the next page). A follow-up then **separated the
+stacked compact boxes** (a thin paragraph after each: adjacent `w:tbl` MERGE on
+Google-Docs import, so the nine reprints looked like one block) and set single
+line spacing in table cells. CONFIRMED on a Drive export: Annex C is two pages
+with the tables on the first, and the read-aloud boxes are cleanly separated.
 
-Recent commits (git log, newest first): Annex C two-page layout (compact
-veualtamini, one-column box sizing, cell-table blank-paragraph drop, vspace
-strip); print-styling round (ParSkip, mystic-blue headers/numbers, compact
-tables); drop the print-only column break; pin the callout box indent; callout
+Lesson: Google Docs backfills a table into a page's leftover space far less
+readily than LibreOffice, so a table that fits locally may still float to the
+next page in Docs; freeing a little more vertical room above it (here, tighter
+table rows) tipped it back. And adjacent `w:tbl` with no paragraph between them
+merge into one table on Docs import.
+
+Recent commits (git log, newest first): separate stacked compact boxes + tighten
+table rows; Annex C two-page layout (compact veualtamini, one-column box sizing,
+cell-table blank-paragraph drop, vspace strip); print-styling round (ParSkip,
+mystic-blue headers/numbers, compact tables); drop the print-only column break;
+pin the callout box indent; callout
 one-cell tables; Columns row cantSplit; annex/footer fixes + Exemple box; box
 shading schema order; the multi-column grids + Columns node; fitxa cards (incl.
 blank) as images; two scenes to `\secciogran`; the frontend-on-model rewrite;
 bootstrap.
 
-## OPEN ISSUES — start here
+## RESOLVED (confirmed on a Drive export)
 
-1. **Callout boxes stuck out to the LEFT of the body text.** FIXED in
-   LibreOffice (commit "docx: pin callout box to the body-text left margin"),
-   PENDING confirmation on a Drive export. Cause: a word processor draws a
+1. **Callout boxes stuck out to the LEFT of the body text.** Fixed (commit "docx:
+   pin callout box to the body-text left margin"). A word processor draws a
    table's left border left of its content by the cell margin, and Google Docs
    adds an implicit negative `w:tblInd` on top, so every callout box (a one-cell
-   table) hung ~0.19-0.30 cm into the left page margin. Fix: `_render_callout`
-   now sets an explicit `w:tblInd` (`CALLOUT_TBL_IND`, 170 twips) via
-   `_set_tbl_ind`, which puts the box's accent bar exactly on the body-text left
-   margin in LibreOffice, matching print. If the Drive export shows it over- or
-   under-shot, retune `CALLOUT_TBL_IND` (Google Docs may want a different value
-   than LibreOffice; the sweep mapping is in the commit).
-2. **"Accions perilloses i oponents" (Annex D reglaseccio) jumped to a new
-   column with room below** in Google Docs. FIXED (commit "docx: drop the
-   print-only column break in the reglament"), PENDING Drive confirmation.
-   Cause: the shared reglament carries one `\reglacolbreak` (regles.tex) before
-   that heading to balance the two PRINT columns; render_docx honoured it as a
-   hard column break, forcing the heading to the next column and leaving a gap.
-   It is a print-only hint (render_md already dropped it), so render_docx now
-   drops ColumnBreak too and lets the two-column section flow naturally.
-3. Keep watching the splits-vs-gaps balance; it is a preference, not a bug.
+   table) hung ~0.19-0.30 cm into the left page margin. `_render_callout` sets an
+   explicit `w:tblInd` (`CALLOUT_TBL_IND`, 170 twips) via `_set_tbl_ind`, putting
+   the accent bar on the body-text left margin. Confirmed aligned in Docs.
+2. **"Accions perilloses i oponents" (Annex D) jumped to a new column with a
+   gap** in Google Docs. Fixed (commit "docx: drop the print-only column break in
+   the reglament"). The shared reglament carries one `\reglacolbreak` to balance
+   the two PRINT columns; render_docx honoured it as a hard column break. It is a
+   print-only hint (render_md already dropped it), so render_docx now drops
+   ColumnBreak and lets the two-column section flow. Confirmed: it flows into the
+   right column after "Tirades d'acció", no gap.
+3. **Annex C too long / tables on the wrong page / read-aloud boxes glued.** See
+   the Annex C rounds above. Confirmed on Drive: two pages, tables on the first,
+   boxes cleanly separated.
+
+## OPEN ISSUES — start here
+
+1. Keep watching the splits-vs-gaps balance; it is a preference, not a bug.
 
 ## Interaction notes
 
