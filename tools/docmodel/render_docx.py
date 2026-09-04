@@ -231,6 +231,7 @@ def _render_table(doc, node):
             para = cell.paragraphs[0]
             para.paragraph_format.space_before = Pt(0)
             para.paragraph_format.space_after = Pt(0)
+            para.paragraph_format.line_spacing = 1.0   # single: keep rows tight
             if ci < len(row):
                 # the header row is the "mystic blue" display look: Mystery
                 # Quest in blue, matching the print \rmntth headers
@@ -329,8 +330,18 @@ def _render_callout(doc, node):
         first = cell.paragraphs[0]
         if not first.text and len(cell.paragraphs) > 1:
             first._p.getparent().remove(first._p)
-    if node.compact:                      # densify: smaller body, tighter lines
+    if node.compact:
         _densify_box(cell)
+        # A thin paragraph after each compact box separates it from the next:
+        # two adjacent w:tbl MERGE into one on import (Google Docs), which made
+        # the stacked veualtamini reprints look like a single continuous block.
+        # (Normal callouts are never adjacent, so they need no spacer.)
+        spacer = doc.add_paragraph()
+        sf = spacer.paragraph_format
+        sf.space_before = Pt(0)
+        sf.space_after = Pt(0)
+        sf.line_spacing = 1.0
+        spacer.add_run().font.size = Pt(4)
 
 
 def _densify_box(cell):

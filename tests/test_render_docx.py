@@ -112,6 +112,23 @@ def test_compact_callout_shrinks_the_body():
     assert body and all(r.font.size == Pt(COMPACT_PT) for r in body)
 
 
+def test_adjacent_compact_boxes_are_separated():
+    """Two stacked compact boxes must have a paragraph between them: adjacent
+    w:tbl merge into one on import (Google Docs), which glued the veualtamini
+    reprints into a single block."""
+    doc = _render(Document([ColumnSection(ncols=2, blocks=[
+        Callout("veualta", [Paragraph([Text("un")])], number=1, compact=True),
+        Callout("veualta", [Paragraph([Text("dos")])], number=2, compact=True),
+    ])]))
+    body = doc.element.body
+    kids = [c.tag for c in body.iterchildren()]
+    tbl, p = qn("w:tbl"), qn("w:p")
+    for i, tag in enumerate(kids[:-1]):
+        if tag == tbl and kids[i + 1] == tbl:
+            raise AssertionError("compact boxes must not be adjacent tables")
+    assert kids.count(tbl) == 2      # both boxes still rendered
+
+
 def test_column_section_sizes_boxes_to_one_column():
     """A callout inside a two-column section is sized to a single column, not the
     full page width, so it does not overrun the gutter into the other column."""
