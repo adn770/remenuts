@@ -126,6 +126,46 @@ def test_table_to_pipes_handles_pcolumn_preamble():
     assert "p{" not in md and "linewidth" not in md
 
 
+def test_table_header_macro_flattens():
+    # \rmntth is a print-only header style (blue Mystery Quest); it must vanish
+    # in Markdown, leaving the plain header text.
+    assert inline(r"\rmntth{Escena}") == "Escena"
+    src = ("\\begin{tabular}{@{}cc@{}}\n"
+           "\\toprule \\rmntth{Fàcil} & \\rmntth{Normal} \\\\ \\midrule\n"
+           "6 & 8 \\\\\n\\bottomrule\n\\end{tabular}")
+    md = blocks(src)[0]
+    lines = md.splitlines()
+    assert lines[0] == "| Fàcil | Normal |"
+    assert lines[2] == "| 6 | 8 |"
+    assert "rmntth" not in md
+
+
+def test_minipage_side_by_side_tables_unwrapped():
+    # Side-by-side minipages are a print-only layout; the converter unwraps them
+    # so the tables inside still convert (stacked), with no wrapper leftovers.
+    src = ("\\noindent\n"
+           "\\begin{minipage}[t]{0.6\\linewidth}\n"
+           "\\textbf{Les bestioles}\n\n"
+           "\\begin{tabular}{@{}lc@{}}\n"
+           "\\rmntth{Bestiola} & \\rmntth{D} \\\\ \\midrule\n"
+           "Aranya & D6 \\\\\n\\bottomrule\n\\end{tabular}\n"
+           "\\end{minipage}\\hfill\n"
+           "\\begin{minipage}[t]{0.34\\linewidth}\n"
+           "\\textbf{Escala}\n\n"
+           "\\begin{tabular}{@{}lc@{}}\n"
+           "\\rmntth{Situació} & \\rmntth{Dificultat} \\\\ \\midrule\n"
+           "Fàcil & 6 \\\\\n\\bottomrule\n\\end{tabular}\n"
+           "\\end{minipage}")
+    out = blocks(src)
+    joined = "\n".join(out)
+    assert "**Les bestioles**" in out
+    assert "**Escala**" in out
+    assert "| Bestiola | D |" in joined
+    assert "| Situació | Dificultat |" in joined
+    assert "minipage" not in joined and "hfill" not in joined
+    assert "noindent" not in joined
+
+
 def test_trets_list_labels():
     src = ("\\begin{trets}\n"
            "\\item[11] \\textbf{Artista:} dibuixa.\n"

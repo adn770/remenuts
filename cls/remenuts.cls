@@ -78,6 +78,17 @@
   leftmargin=7mm, itemsep=1.2pt, topsep=2pt}
 \RequirePackage{booktabs}
 \RequirePackage{array}
+\RequirePackage{colortbl}   % \arrayrulecolor for the adventure's blue table rules
+% Adventure tables (content/far/*.tex) echo the reglament's grid: thin blue
+% rules and blue Mystery Quest headers, matching the section headings and list
+% markers. The rule colour is the document default; the reglament annex sets and
+% resets its own locally. \rmntth styles a table header cell.
+\arrayrulecolor{rmntFiletTaula}
+\setlength{\tabcolsep}{4pt}   % tighter than the 6pt default so wide p{} tables fit
+% Ragged-right paragraph column: dense multi-column tables read better and avoid
+% overfull lines when narrow cells can't be justified cleanly.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\rmntth}[1]{{\rmntdisplayfont\color{rmntBlau}#1}}
 
 % (The pregenerated character sheets are the typeset `fitxa` card from
 % remenuts-fitxa.sty, loaded further down.)
