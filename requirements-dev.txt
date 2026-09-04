@@ -1,0 +1,7 @@
+# Python dependencies for the Remenuts book line (dev + build).
+# Installed into .venv by `make bootstrap` (or `make venv`).
+#
+#   pytest       -- the converter/layout test suite (make test)
+#   python-docx  -- builds assets/reference.docx, the DOCX review style sheet
+pytest>=8
+python-docx>=1.1

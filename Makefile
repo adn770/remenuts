@@ -15,6 +15,8 @@ LATEXMK  := latexmk
 RSVG     := rsvg-convert
 PDFCROP  := pdfcrop
 PY       := python3
+VENV_PY  := .venv/bin/python
+REQS     := requirements-dev.txt
 
 # Books that derive Markdown/ODF (prose single source).
 DERIVED  := far-complet far-compacte
@@ -22,9 +24,23 @@ DERIVED  := far-complet far-compacte
 BOOKS    := $(DERIVED) remenuts-minuscul
 PLANOLS  := $(patsubst assets/planols/%.svg,build/planols/%.pdf,$(wildcard assets/planols/*.svg))
 
-.PHONY: all md odf docx test planols clean realclean help $(BOOKS)
+.PHONY: all md odf docx test planols bootstrap brew-deps venv \
+        clean realclean help $(BOOKS)
 
 all: $(BOOKS)                           ## build every book PDF
+
+# --- Bootstrap: make the repo self-contained --------------------------------
+bootstrap: brew-deps venv               ## one-shot setup: system tools + Python venv
+	@echo "Bootstrap complete: brew tools and .venv are ready."
+
+# System tools via Homebrew, skipping anything already on PATH (e.g. a MacTeX
+# installed outside brew). librsvg provides rsvg-convert; MacTeX provides
+# latexmk / lualatex / pdfcrop.
+brew-deps:                              ## install missing system tools via Homebrew
+	@command -v brew >/dev/null || { echo "Homebrew required: https://brew.sh"; exit 1; }
+	@command -v pandoc       >/dev/null || brew install pandoc
+	@command -v rsvg-convert >/dev/null || brew install librsvg
+	@command -v latexmk      >/dev/null || brew install --cask mactex-no-gui
 
 # --- Planol assets: SVG -> PDF (rsvg-convert; no inkscape needed) -----------
 planols: $(PLANOLS)                     ## convert the SVG planols to build/planols/*.pdf
@@ -40,23 +56,25 @@ $(BOOKS): planols
 	$(LATEXMK) books/$@.tex
 
 # --- Derived formats --------------------------------------------------------
-md: planols                             ## derive Markdown (ASCII planols) for every book
-	$(PY) tools/tex2md.py --all --format md
+md: planols venv                        ## derive Markdown (ASCII planols) for every book
+	$(VENV_PY) tools/tex2md.py --all --format md
 
 odf: md                                 ## derive ODF for every book (via pandoc)
-	$(PY) tools/tex2md.py --all --format odf
+	$(VENV_PY) tools/tex2md.py --all --format odf
 
 docx: md                                ## derive styled DOCX for review (pandoc + assets/reference.docx)
-	$(PY) tools/tex2md.py --all --format docx
+	$(VENV_PY) tools/tex2md.py --all --format docx
 
 # --- Tests ------------------------------------------------------------------
-venv: .venv/bin/pytest                  ## create .venv and install pytest
-.venv/bin/pytest:
+venv: .venv/.install-stamp              ## create .venv and install Python deps
+.venv/.install-stamp: $(REQS)
 	$(PY) -m venv .venv
-	.venv/bin/pip install --quiet --upgrade pip pytest
+	.venv/bin/pip install --quiet --upgrade pip
+	.venv/bin/pip install --quiet -r $(REQS)
+	@touch $@
 
 test: venv                              ## run the pytest suite (converter unit tests)
-	.venv/bin/python -m pytest
+	$(VENV_PY) -m pytest
 
 # --- Cleaning ---------------------------------------------------------------
 clean:                                  ## remove LaTeX aux but keep PDFs
