@@ -12,11 +12,12 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 
 from tools.docmodel import (
-    Callout, Paragraph, Text, ColumnBreak, ColumnSection, Columns, Document,
-    Table, ListBlock, ListItem, ParSkip,
+    Callout, Paragraph, Text, Bold, Italic, Styled, Heading, ColumnBreak,
+    ColumnSection, Columns, Document, Table, ListBlock, ListItem, ParSkip,
+    ZineMode,
 )
 from tools.docmodel.render_docx import (
-    render_docx, CALLOUT_TBL_IND, COMPACT_PT, TEXT_WIDTH_CM,
+    render_docx, CALLOUT_TBL_IND, COMPACT_PT, TEXT_WIDTH_CM, ZINE_PT,
 )
 from tools.docmodel.theme import BLAU, DISPLAY_FONT
 
@@ -158,3 +159,41 @@ def test_no_blank_paragraph_between_a_cell_table_and_its_text():
             assert not (nxt.tag == qn("w:p")
                         and not "".join(nxt.itertext()).strip()), \
                 "a blank paragraph must not sit between the table and its text"
+
+
+def test_zine_mode_shrinks_body_and_centres_headings():
+    """Zine mode (Annex D) renders a smaller body and centres the reglaseccio
+    headings, mirroring \\rmntzinemode in print."""
+    doc = _render(Document([
+        ZineMode(True),
+        Heading(3, [Text("Trets")]),
+        Paragraph([Text("Modifica la llista.")]),
+        ZineMode(False),
+        Paragraph([Text("fora del zine")]),
+    ]))
+    zine_p = doc.paragraphs[1]
+    assert zine_p.runs[0].font.size == Pt(ZINE_PT)
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    assert doc.paragraphs[0].alignment == WD_ALIGN_PARAGRAPH.CENTER
+    # the paragraph after ZineMode(False) is back to the default body size
+    assert doc.paragraphs[2].runs[0].font.size is None
+
+
+def test_display_run_is_blue_mystery_quest():
+    """A "display" styled run (feristela D-value, equipament group title) is
+    rendered in blue Mystery Quest."""
+    doc = _render(Document([Paragraph(
+        [Text("Aranya "), Styled("display", [Text("D6")])])]))
+    run = doc.paragraphs[0].runs[-1]
+    assert run.text == "D6"
+    assert run.font.name == DISPLAY_FONT
+    assert str(run.font.color.rgb) == BLAU
+
+
+def test_zine_emphasis_is_blue():
+    """In zine mode \\emph is blue italic (the colophon, inline emphasis)."""
+    doc = _render(Document([
+        ZineMode(True), Paragraph([Italic([Text("Escrit per")])]),
+    ]))
+    run = doc.paragraphs[0].runs[0]
+    assert run.italic and str(run.font.color.rgb) == BLAU

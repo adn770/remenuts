@@ -40,7 +40,7 @@ sys.path.insert(0, ROOT)  # so `tools.docmodel` resolves when run as a script
 from tools.docmodel import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    ColumnBreak, ParSkip, ColumnSection, Columns, Document,
+    ColumnBreak, ParSkip, ZineMode, ColumnSection, Columns, Document,
 )
 from tools.docmodel.render_md import render_document
 
@@ -379,7 +379,9 @@ class Conv:
                 j = self._find_end(lines, i, "feristeles")
                 inner = "\n".join(lines[i + 1 : j])
                 ent = re.findall(r"\\feristela\{([^}]*)\}\{([^}]*)\}", inner)
-                cells = [Paragraph(parse_inline(f"{a} {b}")) for a, b in ent]
+                # name in the body, the Dnn difficulty as a blue display run
+                cells = [Paragraph(parse_inline(a) + [Text(" "),
+                         Styled("display", parse_inline(b))]) for a, b in ent]
                 out.append(ColumnSection(5, cells))
                 i = j + 1
                 continue
@@ -480,8 +482,8 @@ class Conv:
                     break
                 item, bp = _group(body, bp + me.end() - 1)
                 items.append(ListItem([Paragraph(parse_inline(item.strip()))]))
-            title = Paragraph([Bold(parse_inline(num) + [Text(" · ")]
-                                    + parse_inline(titol))])
+            title = Paragraph([Styled("display", parse_inline(num)
+                                      + [Text(" · ")] + parse_inline(titol))])
             cells.append([title, ListBlock(True, items)])
         return Columns(3, cells)
 
@@ -649,7 +651,13 @@ def book_document(master_path):
         blocks.append(Heading(1, parse_inline(title)))
     if subtitle:
         blocks.append(Paragraph(parse_inline(subtitle)))
+    in_zine = False
     for kind, a, b, c in directives:
+        # the shared ruleset inputs carry the zine reglaseccio level ("###"); wrap
+        # them so the DOCX renders them dense, like \rmntzinemode in print
+        if kind == "input" and b == "###" and not in_zine:
+            blocks.append(ZineMode(True))
+            in_zine = True
         if kind == "input":
             text = open(conv._frag(a), encoding="utf-8").read()
             nodes = conv.parse_fragment(text, reglaseccio=b)
@@ -658,6 +666,8 @@ def book_document(master_path):
             blocks.append(Heading(a, parse_inline(b), page_break_before=c))
         elif kind == "para":
             blocks.append(Paragraph(parse_inline(a)))
+    if in_zine:
+        blocks.append(ZineMode(False))
     return Document(blocks, footer=peu)
 
 

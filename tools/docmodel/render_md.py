@@ -16,7 +16,8 @@ CIRCLED = {i: chr(0x2460 + i - 1) for i in range(1, 21)}  # 1 -> ①
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ColumnSection, Columns,
+    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ZineMode, ColumnSection,
+    Columns,
 )
 
 
@@ -31,8 +32,13 @@ def render_runs(runs):
         elif isinstance(r, Italic):
             out.append("*" + render_runs(r.children) + "*")
         elif isinstance(r, Styled):
-            # plain Markdown has no character styles: PNJ names flatten to bold
-            out.append("**" + render_runs(r.children) + "**")
+            # plain Markdown has no character styles: PNJ names flatten to bold;
+            # a "display" run (blue Mystery Quest in rich output) is transparent,
+            # keeping whatever markup its children carry
+            if r.name == "display":
+                out.append(render_runs(r.children))
+            else:
+                out.append("**" + render_runs(r.children) + "**")
         elif isinstance(r, LineBreak):
             out.append("  \n")
         else:
@@ -117,7 +123,7 @@ def render_blocks(blocks):
     (breaks) drop out; a ColumnSection unwraps to its inner blocks stacked."""
     out = []
     for b in blocks:
-        if isinstance(b, (PageBreak, ColumnBreak, ParSkip)):
+        if isinstance(b, (PageBreak, ColumnBreak, ParSkip, ZineMode)):
             continue
         if isinstance(b, (ColumnSection, Fitxa)):
             out.extend(render_blocks(b.blocks))

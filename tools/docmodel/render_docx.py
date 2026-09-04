@@ -19,7 +19,8 @@ from docx.shared import Cm, Mm, Pt, RGBColor
 from .model import (
     Text, Bold, Italic, Styled, LineBreak,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol, Fitxa,
-    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ColumnSection, Columns,
+    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ZineMode, ColumnSection,
+    Columns,
 )
 from .naming import fitxa_slug
 from .theme import (apply_theme, CALLOUTS, CALLOUT_STYLE, FITXA_STYLE, BLAU,
@@ -50,12 +51,22 @@ def _add_runs(paragraph, runs, bold=False, italic=False, char_style=None,
                 run.font.color.rgb = RGBColor.from_string(color)
             if font_name:
                 run.font.name = font_name
+            if _ZINE[0] and run.font.size is None:
+                run.font.size = Pt(ZINE_PT)
         elif isinstance(r, Bold):
             _add_runs(paragraph, r.children, True, italic, char_style, color,
                       font_name)
         elif isinstance(r, Italic):
-            _add_runs(paragraph, r.children, bold, True, char_style, color,
+            # zine mode renders \emph blue (see cls/remenuts-zine.sty), unless
+            # the run already carries a colour (e.g. a PNJ name inside emphasis)
+            ic = BLAU if (_ZINE[0] and not color) else color
+            _add_runs(paragraph, r.children, bold, True, char_style, ic,
                       font_name)
+        elif isinstance(r, Styled) and r.name == "display":
+            # blue Mystery Quest display runs: the zine feristela D-values and
+            # equipament group titles (see cls/remenuts-reglament.sty)
+            _add_runs(paragraph, r.children, bold, italic, None, BLAU,
+                      DISPLAY_FONT)
         elif isinstance(r, Styled):
             # PNJ names: DIRECT bold+blue, not a character style. Google Docs
             # drops custom character styles on import, so direct formatting is
@@ -83,21 +94,25 @@ def _render_list(doc, node, level=1, paras=None):
         p = doc.add_paragraph()
         p.paragraph_format.left_indent = Mm(5 * level)
         p.paragraph_format.first_line_indent = Mm(-4)
-        p.paragraph_format.space_after = Mm(0.5)
+        p.paragraph_format.space_after = Mm(0.2 if _ZINE[0] else 0.5)
         p.paragraph_format.keep_together = True   # an item never splits mid-item
         sink.append(p)
         if item.label:                      # trets: bold label then body
-            p.add_run("• ")
-            p.add_run(item.label + " ·").bold = True
-            p.add_run(" ")
+            marks = [p.add_run("• "), p.add_run(item.label + " ·"),
+                     p.add_run(" ")]
+            marks[1].bold = True
         elif node.ordered:
             # enumeration numbers in the "mystic blue" display look, matching the
             # print label (\textcolor{rmntBlau}{\rmntdisplayfont\arabic*.})
             run = p.add_run(f"{n}. ")
             run.font.color.rgb = RGBColor.from_string(BLAU)
             run.font.name = DISPLAY_FONT
+            marks = [run]
         else:
-            p.add_run("• ")
+            marks = [p.add_run("• ")]
+        if _ZINE[0]:                         # match the dense zine body size
+            for run in marks:
+                run.font.size = Pt(ZINE_PT)
         for b in item.blocks:
             if isinstance(b, Paragraph):
                 _add_runs(p, b.runs)
@@ -142,6 +157,13 @@ _AVAIL = [TEXT_WIDTH_CM]
 BOOK_PARSKIP_MM = 2.4   # cls/remenuts.cls default; the Normal style's space_after
 # the current inter-paragraph space (a ParSkip override, or None = style default)
 _PARSKIP = [None]
+
+# the dense zine presentation of the reglament (Annex D), mirroring
+# cls/remenuts-zine.sty: a smaller body and a tight parskip
+ZINE_PT = 9.5           # zine body size (print uses 10pt; a touch smaller here
+#                         holds the reglament on two pages as print does)
+ZINE_PARSKIP_MM = 1.1   # cls/remenuts-zine.sty parskip
+_ZINE = [False]
 
 
 def _runs_len(runs):
@@ -468,6 +490,9 @@ def _render_block(doc, node, after_heading=False):
         # keep a heading glued to the text that follows so a section is never
         # cut with its heading orphaned at the foot of a page
         p.paragraph_format.keep_with_next = True
+        if _ZINE[0] and node.level >= 3:
+            # zine reglaseccio headings are centred (see cls/remenuts-zine.sty)
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         _add_runs(p, node.runs)
     elif isinstance(node, Paragraph):
         p = doc.add_paragraph()
@@ -508,6 +533,11 @@ def _render_block(doc, node, after_heading=False):
         # the LaTeX \parskip; the book default maps back to the style's spacing
         _PARSKIP[0] = (None if abs(node.mm - BOOK_PARSKIP_MM) < 0.05
                        else Pt(node.mm * 72 / 25.4))
+    elif isinstance(node, ZineMode):
+        # dense reglament presentation (Annex D): smaller body via _add_runs and
+        # a tight parskip, mirroring \rmntzinemode in print
+        _ZINE[0] = node.on
+        _PARSKIP[0] = Pt(ZINE_PARSKIP_MM * 72 / 25.4) if node.on else None
     elif isinstance(node, ColumnSection):
         _render_column_section(doc, node)
     elif isinstance(node, Columns):
@@ -565,6 +595,7 @@ def render_docx(document, out_path):
     apply_theme(doc)
     _setup_page(doc)
     _PARSKIP[0] = None                       # reset the inter-paragraph override
+    _ZINE[0] = False
     _render_blocks(doc, document.blocks)
     if document.footer:
         _add_footer(doc, document.footer)

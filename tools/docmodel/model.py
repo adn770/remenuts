@@ -129,6 +129,16 @@ class ParSkip:
 
 
 @dataclass
+class ZineMode:
+    """Toggle the dense "zine" presentation of the shared ruleset (Annex D and
+    the standalone minuscul edition): a smaller body, tight inter-paragraph
+    spacing and centred section headings, mirroring `\\rmntzinemode` in print.
+    Print-only renderers drop it; the DOCX renderer honours it so the reglament
+    holds on the same two pages as print."""
+    on: bool
+
+
+@dataclass
 class ColumnSection:
     """A region typeset in `ncols` newspaper columns (the zine reglament)."""
     ncols: int

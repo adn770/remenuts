@@ -6,7 +6,8 @@ always emitted, so the model can replace the old string emission safely.
 from tools.docmodel import (
     Text, Bold, Italic, Styled,
     Heading, Paragraph, ListItem, ListBlock, Table, Callout, Planol,
-    CodeBlock, Image, PageBreak, ColumnBreak, ColumnSection, Document,
+    CodeBlock, Image, PageBreak, ColumnBreak, ParSkip, ZineMode,
+    ColumnSection, Document,
 )
 from tools.docmodel.render_md import (
     render_runs, render_block, render_blocks, render_document,
@@ -22,6 +23,21 @@ def test_runs_bold_italic():
 def test_runs_pnj_flattens_to_bold():
     runs = [Text("En "), Styled("PNJ", [Text("Sàlvia")]), Text(" ho diu")]
     assert render_runs(runs) == "En **Sàlvia** ho diu"
+
+
+def test_runs_display_is_transparent_in_markdown():
+    # a "display" run is blue Mystery Quest in rich output but carries no
+    # Markdown markup of its own: it keeps whatever its children have
+    assert render_runs([Styled("display", [Text("D6")])]) == "D6"
+    assert render_runs([Styled("display", [Bold([Text("1 · Armes")])])]) \
+        == "**1 · Armes**"
+
+
+def test_zine_mode_and_parskip_drop_from_markdown():
+    # ZineMode and ParSkip are rich-layout only; Markdown ignores them
+    doc = Document([ZineMode(True), Paragraph([Text("a")]), ParSkip(1.1),
+                    ZineMode(False)])
+    assert render_document(doc).strip() == "a"
 
 
 def test_runs_nested():
