@@ -81,8 +81,20 @@ def _direct_box(paragraph, fill, border):
     pPr.append(pBdr)
 
 
+# --- keep a block on one page without dragging the next block ---------------
+def _bind(paras):
+    """Keep a block's paragraphs together on a page: glue each to the next
+    EXCEPT the last (so the block jumps whole if it does not fit, but does not
+    drag the following content), and keep each paragraph's own lines together."""
+    for p in paras:
+        p.paragraph_format.keep_together = True
+    for p in paras[:-1]:
+        p.paragraph_format.keep_with_next = True
+
+
 # --- lists (manual numbering so each list restarts and can sit in a box) ----
-def _render_list(doc, node, level=1, style=None, box=None):
+def _render_list(doc, node, level=1, style=None, box=None, paras=None):
+    sink = paras if paras is not None else []
     for n, item in enumerate(node.items, 1):
         p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
         p.paragraph_format.left_indent = Mm(5 * level)
@@ -90,6 +102,7 @@ def _render_list(doc, node, level=1, style=None, box=None):
         p.paragraph_format.space_after = Mm(0.5)
         if box:
             _direct_box(p, *box)
+        sink.append(p)
         if item.label:                      # trets: bold label then body
             p.add_run("• ")
             p.add_run(item.label + " ·").bold = True
@@ -100,7 +113,9 @@ def _render_list(doc, node, level=1, style=None, box=None):
             if isinstance(b, Paragraph):
                 _add_runs(p, b.runs)
             elif isinstance(b, ListBlock):
-                _render_list(doc, b, level + 1, style, box)
+                _render_list(doc, b, level + 1, style, box, sink)
+    if paras is None:          # standalone list: bind itself (heading glues in)
+        _bind(sink)
 
 
 # --- tables (booktabs: horizontal rules only, blue header) -----------------
@@ -151,6 +166,10 @@ def _fixed_layout(table, ncol, widths):
 
 
 def _render_table(doc, node):
+    # glue the introducing paragraph (and thus its heading) to the table so a
+    # short table is not cut from its heading
+    if doc.paragraphs:
+        doc.paragraphs[-1].paragraph_format.keep_with_next = True
     ncol = max(len(r) for r in node.rows)
     table = doc.add_table(rows=len(node.rows), cols=ncol)
     _style_table(table)
@@ -178,13 +197,14 @@ def _callout_marker(node):
     return None, None
 
 
-def _render_in_style(doc, block, style, box):
+def _render_in_style(doc, block, style, box, paras):
     if isinstance(block, Paragraph):
         p = doc.add_paragraph(style=style)
         _add_runs(p, block.runs)
         _direct_box(p, *box)
+        paras.append(p)
     elif isinstance(block, ListBlock):
-        _render_list(doc, block, style=style, box=box)
+        _render_list(doc, block, style=style, box=box, paras=paras)
     else:
         _render_block(doc, block)
 
@@ -192,6 +212,7 @@ def _render_in_style(doc, block, style, box):
 def _render_callout(doc, node):
     style = CALLOUT_STYLE[node.kind]
     box = CALLOUTS[node.kind]            # (fill, border)
+    paras = []
     marker, color = _callout_marker(node)
     if marker:
         p = doc.add_paragraph(style=style)
@@ -199,8 +220,10 @@ def _render_callout(doc, node):
         p.paragraph_format.space_after = Mm(0)
         p.add_run(marker).font.color.rgb = RGBColor.from_string(color)
         _direct_box(p, *box)
+        paras.append(p)
     for b in node.blocks:
-        _render_in_style(doc, b, style, box)
+        _render_in_style(doc, b, style, box, paras)
+    _bind(paras)                          # box stays whole, does not drag on
 
 
 # --- misc blocks -----------------------------------------------------------
