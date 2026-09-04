@@ -278,6 +278,8 @@ def _callout_marker(node):
 _BOX_MAR = {"top": "80", "left": "140", "bottom": "80", "right": "120"}
 _BOX_MAR_COMPACT = {"top": "60", "left": "110", "bottom": "40", "right": "90"}
 COMPACT_PT = 8.5   # veualtamini body size (print uses 8.4pt)
+MARKER_PT = 14           # the corner emoji marker (💬 / 💡), a touch above body
+MARKER_PT_COMPACT = 11   # the same in a compact veualtamini box
 
 
 def _cell_box(cell, fill, border, compact=False, full_border=False):
@@ -359,8 +361,7 @@ def _render_callout(doc, node):
         p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         run = p.add_run(marker)
         run.font.color.rgb = RGBColor.from_string(color)
-        if node.compact:
-            run.font.size = Pt(COMPACT_PT)
+        run.font.size = Pt(MARKER_PT_COMPACT if node.compact else MARKER_PT)
     _render_blocks(cell, node.blocks)
     if not marker:                        # drop the empty leading paragraph
         first = cell.paragraphs[0]

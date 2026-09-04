@@ -17,7 +17,7 @@ BLAU = "4A86E8"           # section headings / accents (distinct from the title)
 PNJ_BLAU = "0C447C"
 CALLOUTS = {              # kind -> (fill, border)
     "veualta": ("EEF3F9", "3A6EA8"),
-    "apuntador": ("E0F1EE", "1E8A80"),
+    "apuntador": ("E8EAF6", "3F51B5"),   # indigo (distinct from the veualta blue)
     "cita": ("EBF3E4", "55923F"),
     "exemple": ("EAF1FC", "A9C6F2"),
 }
