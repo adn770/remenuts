@@ -383,7 +383,10 @@ def _render_block(doc, node, after_heading=False):
     elif isinstance(node, PageBreak):
         doc.add_page_break()
     elif isinstance(node, ColumnBreak):
-        doc.add_paragraph().add_run().add_break(WD_BREAK.COLUMN)
+        # print-only column-balancing hint (\reglacolbreak); render_md drops it
+        # too. Honouring it forced a heading to a new column with a big gap below
+        # in Google Docs, so let the two-column section flow naturally instead.
+        pass
     elif isinstance(node, ColumnSection):
         _render_column_section(doc, node)
     elif isinstance(node, Columns):
