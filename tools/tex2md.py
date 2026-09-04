@@ -341,7 +341,7 @@ class Conv:
                 j = self._find_end(lines, i, "graella")
                 inner = self.parse_fragment("\n".join(lines[i + 1 : j]),
                                             reglaseccio)
-                out.append(ColumnSection(int(mg.group(1)), inner))
+                out.append(ColumnSection(int(mg.group(1)), inner, ruled=True))
                 i = j + 1
                 continue
 
@@ -382,7 +382,7 @@ class Conv:
                 # name in the body, the Dnn difficulty as a blue display run
                 cells = [Paragraph(parse_inline(a) + [Text(" "),
                          Styled("display", parse_inline(b))]) for a, b in ent]
-                out.append(ColumnSection(5, cells))
+                out.append(ColumnSection(5, cells, ruled=True))
                 i = j + 1
                 continue
 

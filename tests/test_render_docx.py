@@ -222,3 +222,43 @@ def test_exemple_box_title_is_centred_blue_display():
     assert run.font.name == DISPLAY_FONT
     assert str(run.font.color.rgb) == BLAU
     assert not run.bold
+
+
+def test_exemple_box_has_a_full_frame_in_zine():
+    """The zine Exemple box is framed all round (print rmntexemplebox), not a
+    single left accent bar."""
+    doc = _render(Document([
+        ZineMode(True),
+        Callout("exemple", [Paragraph([Bold([Text("Exemple")])]),
+                            Paragraph([Text("cos")])]),
+    ]))
+    tcBorders = doc.tables[0].cell(0, 0)._tc.get_or_add_tcPr().find(qn("w:tcBorders"))
+    sides = {b.tag.split("}")[1] for b in tcBorders
+             if b.get(qn("w:val")) == "single"}
+    assert {"top", "left", "bottom", "right"} <= sides
+
+
+def test_zine_graella_columns_get_a_separator_rule():
+    """The Trets/Feristeles graella grids draw a rule between columns; the
+    flowing prose reglament does not."""
+    doc = _render(Document([
+        ColumnSection(ncols=2, blocks=[Paragraph([Text("a")])], ruled=True),
+        ColumnSection(ncols=2, blocks=[Paragraph([Text("b")])], ruled=False),
+    ]))
+    seps = [c.get(qn("w:sep")) for c in doc.element.body.iter(qn("w:cols"))]
+    assert "1" in seps and "0" in seps
+
+
+def test_zine_equipament_grid_has_blue_inside_rules():
+    """The equipament grid (a Columns table) carries thin rules between the
+    groups in zine mode; the same node outside zine stays borderless."""
+    node = Columns(ncols=2, cells=[[Paragraph([Text("x")])],
+                                   [Paragraph([Text("y")])]])
+    zined = _render(Document([ZineMode(True), node]))
+    plain = _render(Document([node]))
+
+    def inside_v(doc):
+        b = doc.tables[0]._tbl.tblPr.find(qn("w:tblBorders")).find(qn("w:insideV"))
+        return b.get(qn("w:val"))
+    assert inside_v(zined) == "single"
+    assert inside_v(plain) == "none"

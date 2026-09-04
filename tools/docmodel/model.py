@@ -140,9 +140,12 @@ class ZineMode:
 
 @dataclass
 class ColumnSection:
-    """A region typeset in `ncols` newspaper columns (the zine reglament)."""
+    """A region typeset in `ncols` newspaper columns (the zine reglament). The
+    graella grids (Trets, Feristeles) set `ruled` for a thin rule between the
+    columns; the flowing prose reglament leaves it off."""
     ncols: int
     blocks: List[object]
+    ruled: bool = False
 
 
 @dataclass

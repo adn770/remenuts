@@ -280,10 +280,11 @@ _BOX_MAR_COMPACT = {"top": "60", "left": "110", "bottom": "40", "right": "90"}
 COMPACT_PT = 8.5   # veualtamini body size (print uses 8.4pt)
 
 
-def _cell_box(cell, fill, border, compact=False):
-    """Turn a table cell into a callout box: a solid fill and a left accent bar,
-    with a little inner padding. A cell fills continuously, unlike per-paragraph
-    shading which Google Docs breaks into bands with gaps between paragraphs."""
+def _cell_box(cell, fill, border, compact=False, full_border=False):
+    """Turn a table cell into a callout box: a solid fill and either a left accent
+    bar or a full thin frame (the zine Exemple box), with a little inner padding.
+    A cell fills continuously, unlike per-paragraph shading which Google Docs
+    breaks into bands with gaps between paragraphs."""
     tcPr = cell._tc.get_or_add_tcPr()
     shd = OxmlElement("w:shd")
     shd.set(qn("w:val"), "clear")
@@ -291,12 +292,16 @@ def _cell_box(cell, fill, border, compact=False):
     shd.set(qn("w:fill"), fill)
     tcPr.append(shd)
     borders = OxmlElement("w:tcBorders")
-    left = OxmlElement("w:left")
-    left.set(qn("w:val"), "single")
-    left.set(qn("w:sz"), "16" if compact else "24")
-    left.set(qn("w:space"), "0")
-    left.set(qn("w:color"), border)
-    borders.append(left)
+    if full_border:                       # a thin frame all round (print 0.6pt)
+        for tag in ("top", "left", "bottom", "right"):
+            borders.append(_border(tag, "single", border, sz="6"))
+    else:                                 # a single left accent bar
+        left = OxmlElement("w:left")
+        left.set(qn("w:val"), "single")
+        left.set(qn("w:sz"), "16" if compact else "24")
+        left.set(qn("w:space"), "0")
+        left.set(qn("w:color"), border)
+        borders.append(left)
     tcPr.append(borders)
     mar = OxmlElement("w:tcMar")
     for side, w in (_BOX_MAR_COMPACT if compact else _BOX_MAR).items():
@@ -340,9 +345,11 @@ def _render_callout(doc, node):
         gc.set(qn("w:w"), str(int(_AVAIL[-1] * 567)))
     cell = table.cell(0, 0)
     cell.width = Cm(_AVAIL[-1])
-    # the zine Exemple box is tight like print (rmntexemplebox), not a roomy body
-    tight = node.compact or (node.kind == "exemple" and _ZINE[0])
-    _cell_box(cell, fill, border, compact=tight)
+    # the zine Exemple box is tight like print (rmntexemplebox), not a roomy
+    # body, and framed all round rather than a left accent bar
+    exemple_zine = node.kind == "exemple" and _ZINE[0]
+    tight = node.compact or exemple_zine
+    _cell_box(cell, fill, border, compact=tight, full_border=exemple_zine)
     marker, color = _callout_marker(node)
     if marker:
         p = cell.paragraphs[0]
@@ -421,7 +428,7 @@ def _render_fitxa(doc, node):
             _render_block(doc, b)
 
 
-def _set_cols(section, num):
+def _set_cols(section, num, sep=False):
     sectPr = section._sectPr
     cols = sectPr.find(qn("w:cols"))
     if cols is None:
@@ -429,6 +436,8 @@ def _set_cols(section, num):
         sectPr.append(cols)
     cols.set(qn("w:num"), str(num))
     cols.set(qn("w:space"), "360")
+    # a rule between the columns (the zine graella grids: Trets, Feristeles)
+    cols.set(qn("w:sep"), "1" if sep else "0")
 
 
 _COL_GUTTER_CM = 360 / 567    # the w:cols space (360 twips), matching _set_cols
@@ -436,7 +445,7 @@ _COL_GUTTER_CM = 360 / 567    # the w:cols space (360 twips), matching _set_cols
 
 def _render_column_section(doc, node):
     doc.add_section(WD_SECTION.CONTINUOUS)
-    _set_cols(doc.sections[-1], node.ncols)
+    _set_cols(doc.sections[-1], node.ncols, sep=node.ruled)
     # size boxes/tables inside to ONE column, not the full page width: a
     # full-width callout table in a multi-column section overran the gutter and
     # overlapped the other column (the Annex C read-aloud reprints)
@@ -465,17 +474,36 @@ def _render_cell(cell, blocks):
             ch.getparent().remove(ch)
 
 
+def _set_cell_margins(cell, **sides):
+    """Set individual cell margins (twips), e.g. left=100, right=100."""
+    tcPr = cell._tc.get_or_add_tcPr()
+    mar = OxmlElement("w:tcMar")
+    for side, w in sides.items():
+        el = OxmlElement("w:" + side)
+        el.set(qn("w:w"), str(w))
+        el.set(qn("w:type"), "dxa")
+        mar.append(el)
+    tcPr.append(mar)
+
+
 def _render_columns(doc, node):
     """A fixed grid (side-by-side tables, the equipament grid): a borderless
-    table filled row-major."""
+    table filled row-major, with thin blue rules in the zine equipament grid."""
     n = node.ncols
     avail = _AVAIL[-1]
     nrows = (len(node.cells) + n - 1) // n
     table = doc.add_table(rows=nrows, cols=n)
     table.autofit = False
+    # in the zine the equipament grid carries thin blue rules between the groups
+    # (print: blue column rules + a rule between the two rows); elsewhere (the
+    # Annex C side-by-side tables) the grid stays borderless
+    ruled = _ZINE[0]
     borders = OxmlElement("w:tblBorders")
-    for tag in ("top", "bottom", "left", "right", "insideV", "insideH"):
+    for tag in ("top", "bottom", "left", "right"):
         borders.append(_border(tag, "none", "auto"))
+    for tag in ("insideV", "insideH"):
+        borders.append(_border(tag, "single", TABLE_RULE) if ruled
+                       else _border(tag, "none", "auto"))
     table._tbl.tblPr.append(borders)
     cell_w = avail / n
     for gc in table._tbl.tblGrid.findall(qn("w:gridCol")):
@@ -484,7 +512,10 @@ def _render_columns(doc, node):
         row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     for idx, cell_blocks in enumerate(node.cells):
         _AVAIL.append(cell_w)           # tables inside size to the cell
-        _render_cell(table.cell(idx // n, idx % n), cell_blocks)
+        cell = table.cell(idx // n, idx % n)
+        if ruled:                       # breathing room around the rules
+            _set_cell_margins(cell, left=100, right=100)
+        _render_cell(cell, cell_blocks)
         _AVAIL.pop()
 
 
