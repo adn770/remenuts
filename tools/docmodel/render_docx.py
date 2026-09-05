@@ -277,7 +277,7 @@ def _callout_marker(node):
 # cell padding (twips) for a normal box and the compact veualtamini reprint
 _BOX_MAR = {"top": "80", "left": "140", "bottom": "80", "right": "120"}
 _BOX_MAR_COMPACT = {"top": "60", "left": "110", "bottom": "40", "right": "90"}
-COMPACT_PT = 8.5   # veualtamini body size (print uses 8.4pt)
+COMPACT_PT = 9     # veualtamini body size (print matches at 9pt)
 MARKER_PT = 14           # the corner emoji marker (💬 / 💡), a touch above body
 MARKER_PT_COMPACT = 11   # the same in a compact veualtamini box
 
