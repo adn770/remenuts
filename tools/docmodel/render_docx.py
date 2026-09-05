@@ -384,13 +384,24 @@ def _render_callout(doc, node):
 def _add_box_separator(doc, compact):
     """A thin paragraph between two adjacent callout boxes: two adjacent w:tbl
     MERGE into one on import (Google Docs), which glued the stacked veualtamini
-    reprints and a cita+apuntador pair into a single continuous block."""
+    reprints and a cita+apuntador pair into a single continuous block. The gap
+    is the empty line's height, so size BOTH the run and the paragraph mark
+    (else the mark keeps the 10.5pt Normal size and the gap stays big)."""
+    pt = 4 if compact else 6
     spacer = doc.add_paragraph()
     sf = spacer.paragraph_format
     sf.space_before = Pt(0)
     sf.space_after = Pt(0)
     sf.line_spacing = 1.0
-    spacer.add_run().font.size = Pt(4 if compact else 6)
+    spacer.add_run().font.size = Pt(pt)
+    ppr = spacer._p.get_or_add_pPr()                    # the paragraph-mark size
+    rpr = ppr.find(qn("w:rPr"))
+    if rpr is None:
+        rpr = OxmlElement("w:rPr")
+        ppr.append(rpr)
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), str(pt * 2))                    # half-points
+    rpr.append(sz)
 
 
 def _densify_box(cell):
